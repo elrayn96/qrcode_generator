@@ -37,7 +37,20 @@ Rever as alterações de `gofmt` e repetir sem `-Format`. O script gera `coverag
 .\services\api-gateway\scripts\Test-EndToEnd.ps1 -Firebase -OpenImages
 ```
 
-O teste remoto existente necessita de `GQR_TEST_UID`; os testes de identidade e E2E requerem `GQR_TEST_ID_TOKEN` de uma conta de teste e utilizam as configurações Firebase existentes. O teste cria recursos temporários com identificador aleatório e remove apenas esses recursos. Não executar em produção antes de rever o adaptador e a limpeza. Não guardar tokens ou respostas de criação de chaves nos relatórios. A região Johannesburg é `africa-south1` na lista oficial de localizações; confirmar a instância real gqr-platform na consola Firebase, sem alteração remota.
+### Identidade Firebase local
+
+As variáveis existentes `FIREBASE_PROJECT_ID` e `GOOGLE_APPLICATION_CREDENTIALS` são reutilizadas pelo Admin SDK. A conta de serviço administrativa não é um ID Token de utilizador.
+
+Se já existir um ID Token válido em `GQR_TEST_ID_TOKEN`, o script reutiliza-o e compara o UID com `GQR_TEST_UID` quando configurado. Caso contrário, realiza login Email/Password da conta de teste, com introdução interactiva da palavra-passe oculta. A única configuração adicional para login é a Web API Key do projecto (Firebase Console → Project settings → General → Web API Key). Pode ser introduzida no prompt local ou definida na sessão PowerShell:
+
+```powershell
+$env:GQR_FIREBASE_WEB_API_KEY = Read-Host 'Firebase Web API Key'
+.\services\api-gateway\scripts\Test-FirebaseIdentity.ps1 -SignIn -EndToEnd -OpenImages
+```
+
+O script obtém o ID Token através da API HTTPS Firebase, define temporariamente `GQR_TEST_ID_TOKEN` e `GQR_TEST_UID`, verifica a identidade usando o SDK administrativo e, com `-EndToEnd`, valida administração, geração autenticada, quota e revogação da chave API com recursos de teste. As variáveis anteriores são restauradas no fim; não se guardam palavras-passe, tokens ou credenciais em ficheiros. Se já tiveres um token válido, omite `-SignIn` e a Web API Key. Utiliza exclusivamente uma conta de teste existente. Nunca enviar credenciais ou tokens pela conversa.
+
+A região Johannesburg é `africa-south1` na lista oficial; confirmar a instância real na consola Firebase. Não alterar regras, índices ou contas de produção.
 
 Para validação OpenAPI, executar `npx --no-install @redocly/cli lint` se o CLI estiver previamente instalado. Para arranque local consultar README. Utilizar dados fictícios; gerar PNG e SVG, consultar templates, testar preview, personalizações, logótipo e moldura, inspeccionar as imagens e descodificar por telemóvel. Com Firebase, confirmar criação de projecto/aplicação/chave, geração autenticada, consulta de utilização e rejeição 401 após revogação. O cabeçalho `X-API-Key` recebe a chave; nunca usar a chave como Bearer administrativo. Para Android, `X-Android-Package` e `X-Android-Certificate` são declarações não atestadas. Para backend, as restrições utilizam IP de ligação directo. Não confiar em proxies sem configuração explícita.
 
@@ -54,7 +67,7 @@ Para validação OpenAPI, executar `npx --no-install @redocly/cli lint` se o CLI
 
 No ambiente da revisão não estavam disponíveis Go e Python nas versões requeridas. Posteriormente, a saída Windows de 30/11/2026 confirmou a aprovação dos testes Go normais, que também compilam os pacotes testados. Race foi bloqueado por CGO desactivado; não existe evidência nova de cobertura, vet/build completos, integração Firebase ou benchmarks. A baseline Windows anterior (1.026 testes Python e oito pacotes Go aprovados, vet e build aprovados) continua histórica.
 
-Continuam pendentes: rever e versionar alterações de gofmt, race, vet/build; E2E real, Firebase e regressões TS01–TS10; Ruff/Pytest e validação OpenAPI completa; medição de custos Spark; validar a migração v1/v2 num ambiente isolado, se existirem dados legados; medir cobertura e atingir os objectivos; executar e interpretar benchmarks. A fase não pode ser declarada concluída enquanto estes critérios estiverem pendentes. Não publicar regras Firestore ou efectuar merge para `main` sem validação.
+Estado actualizado: CI Go, Python, documentação e contratos aprovados; race, vet e build aprovados no CI; cobertura global com Firestore 90,2%; benchmarks e persistência real aprovados. Pendem validação de identidade válida, E2E autenticado e conclusão da revisão TS01–TS10, além da descodificação visual manual. Migração v1/v2 só se existirem dados legados. Não publicar regras Firestore ou efectuar merge para `main` sem validação.
 
 ## Organização dos commits
 
