@@ -66,3 +66,10 @@
 - TestScopedResourcesIntegration, TestReservationIntegration e TestInvalidIDTokenIntegration passaram; a pesquisa do utilizador e a verificação de ID token válido foram ignoradas porque GQR_TEST_UID e GQR_TEST_ID_TOKEN não estavam definidos. Não confundir persistência real aprovada com autenticação completa.
 - GitHub Actions: Contratos aprovado (run 7); Documentação run 23 e Python run 36 aprovados após corrigir MD034 e formatação do exemplo. Go run 36 passou consistência de módulo depois de actualizar 24 checksums de go.sum com o diff exacto do CI; parou em gofmt de três ficheiros novos já formatados localmente pelo proprietário. Publicar essa formatação, executar nova CI e confirmar race. Não foram afrouxados os checks do pipeline.
 - Foram acrescentadas verificações de limites por proprietário, tabela de rate limiting, cancelamento da admissão e recuperação de entradas expiradas da cache. A cobertura destes casos ainda não foi medida.
+
+## Sexta execução Windows e CI — 30/11/2026
+
+- Cobertura global incluindo Firestore: **90,2%**, objectivo global atingido. Admin 92,0%, auth 92,9%, cache 96,9%, config 98,5%, Firebase 79,2%, handlers 98,4%, qrengine 89,7%, server 95,3%, validation 97,2%, cmd/gateway 61,7%.
+- TestReservationIntegration (5,72 s), TestScopedResourcesIntegration (13,60 s) e TestInvalidIDTokenIntegration passaram. Os dois testes com identidade válida foram ignorados porque as variáveis não estavam disponíveis no processo naquela execução.
+- CI Go #40 (e779990) passou todos os checks, incluindo gofmt, go mod tidy, vet, testes, race, build e cobertura. CI Python #36, documentação #24 e contratos #7 aprovados. Cobertura CI sem Firebase: 75,9%; não confundir com cobertura integrada de 90,2%.
+- O script Test-FirebaseIdentity.ps1 reutiliza a configuração administrativa e um ID Token disponível ou obtém um novo por login Email/Password da conta de teste. A autenticação válida e o E2E autenticado estão pendentes de execução local; não serão solicitadas credenciais na conversa.
