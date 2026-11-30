@@ -26,3 +26,20 @@
 - A geração dos relatórios textual/HTML falhou por argumentos PowerShell não agrupados; usar `go tool cover '-func=coverage.out'` e `go tool cover '-html=coverage.out' -o coverage.html` com um perfil existente.
 - Race continua não executado por falta de GCC. A opção explícita `-DeferRace` permite executar as restantes etapas sem declarar race aprovado.
 - E2E voltou a falhar no caso de preview personalizado (422). O cenário foi alinhado com o fixture do motor já existente (conteúdo, logótipo 80 × 40, escala 0,1, padding 1). A correcção necessita de nova execução; não houve alteração às protecções do motor.
+
+## Terceira execução Windows — 30/11/2026
+
+- Nove pacotes Go com testes aprovados; cobertura por pacote mantida. Race explicitamente adiado.
+- A cobertura textual/HTML voltou a falhar no PowerShell; os argumentos de ficheiro passam agora separados dos flags. Repetir o script para confirmar.
+- TestLocalMotor aprovado em 6,854 s. Os cinco cenários de benchmark Gateway–Motor passaram (23,005 s no total). Windows/amd64, Intel Core i5-4300M, Go 1.27.4; três repetições de cinco operações por cenário. Valores medianos dos resultados por repetição, sem carga concorrente nem Firestore real:
+
+| Cenário | ms/op | B/op | allocs/op |
+|---|---:|---:|---:|
+| PNG 256 simples | 44,413 | 33748 | 234 |
+| PNG 2048 personalizado | 629,184 | 180136 | 304 |
+| SVG 512 simples | 32,679 | 40257 | 236 |
+| SVG 2048 personalizado | 99,027 | 126406 | 302 |
+| Preview PNG 512 personalizado | 93,196 | 58604 | 304 |
+
+- Script E2E validou PNG, SVG e preview; interrompeu na geração do logótipo sintético por perda de aspas no argumento Python. O script foi corrigido para passar código por stdin. A criação isolada do PNG 80 × 40 foi verificada; o script completo aguarda nova execução Windows. Não atribuir o erro de aspas ao motor QR.
+- Firebase real, race, cobertura global de 90%, Ruff/Pytest, vet/build da revisão e validação integral da fase permanecem pendentes.
