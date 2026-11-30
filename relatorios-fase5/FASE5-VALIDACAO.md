@@ -43,3 +43,19 @@
 
 - Script E2E validou PNG, SVG e preview; interrompeu na geração do logótipo sintético por perda de aspas no argumento Python. O script foi corrigido para passar código por stdin. A criação isolada do PNG 80 × 40 foi verificada; o script completo aguarda nova execução Windows. Não atribuir o erro de aspas ao motor QR.
 - Firebase real, race, cobertura global de 90%, Ruff/Pytest, vet/build da revisão e validação integral da fase permanecem pendentes.
+
+## Quarta execução Windows — 30/11/2026
+
+- Testes Go e geração dos relatórios de cobertura passaram; execução prosseguiu para benchmarks e Ruff. Cobertura anterior 66,49% mantém-se nessa execução.
+- Benchmarks isolados (mediana de cinco repetições, Windows/amd64, i5-4300M, Go 1.27.4):
+
+| Operação | ns/op | B/op | allocs/op |
+|---|---:|---:|---:|
+| Verificação de política | 7138 | 192 | 3 |
+| Reserva simulada | 1782 | 0 | 0 |
+| Autenticação simulada | 4144 | 48 | 2 |
+| Canonicalização | 131477 | 4272 | 94 |
+| HTTP Gateway/health | 39720 | 6532 | 25 |
+
+- Ruff detectou uma linha de 102 caracteres no teste de correlação. Corrigido; `-Format` passou também a formatar Python antes de verificar. E2E de geração do logótipo ainda não confirmado nesta execução.
+- Foram acrescentados testes de arranque, validação de contratos, restrições, autorização, erros administrativos, contabilização e CRUD/quotas em Firestore real. Executar `Test-Firebase.ps1 -Format` na raiz para unitários e integração opt-in, com relatórios `coverage-firebase.out`, `coverage-firebase.txt`, `coverage-firebase.html`. Utiliza projecto e credenciais configurados localmente; testes de armazenamento criam apenas recursos de teste aleatórios e limpam-nos. `GQR_TEST_UID` e `GQR_TEST_ID_TOKEN` são opcionais para armazenamento, necessários para a respectiva validação de identidade; sem eles, essa validação permanece pendente. Não foram executados os novos testes no ambiente de revisão.
