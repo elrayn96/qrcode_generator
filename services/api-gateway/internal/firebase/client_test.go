@@ -55,3 +55,19 @@ func TestIDTokenIntegration(t *testing.T) {
 		t.Fatal("invalid token not rejected")
 	}
 }
+
+func TestInvalidIDTokenIntegration(t *testing.T) {
+	if os.Getenv("GQR_FIREBASE_INTEGRATION") != "1" {
+		t.Skip("opt-in Firebase integration")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	c, err := Open(ctx, os.Getenv("FIREBASE_PROJECT_ID"), os.Getenv("GOOGLE_APPLICATION_CREDENTIALS"))
+	if err != nil {
+		t.Fatal("Firebase unavailable")
+	}
+	defer c.Close()
+	if _, err := c.Verify(ctx, "not-an-id-token"); !errors.Is(err, gatewayauth.ErrUnauthorized) {
+		t.Fatal("invalid token not rejected")
+	}
+}
