@@ -59,3 +59,10 @@
 
 - Ruff detectou uma linha de 102 caracteres no teste de correlação. Corrigido; `-Format` passou também a formatar Python antes de verificar. E2E de geração do logótipo ainda não confirmado nesta execução.
 - Foram acrescentados testes de arranque, validação de contratos, restrições, autorização, erros administrativos, contabilização e CRUD/quotas em Firestore real. Executar `Test-Firebase.ps1 -Format` na raiz para unitários e integração opt-in, com relatórios `coverage-firebase.out`, `coverage-firebase.txt`, `coverage-firebase.html`. Utiliza projecto e credenciais configurados localmente; testes de armazenamento criam apenas recursos de teste aleatórios e limpam-nos. `GQR_TEST_UID` e `GQR_TEST_ID_TOKEN` são opcionais para armazenamento, necessários para a respectiva validação de identidade; sem eles, essa validação permanece pendente. Não foram executados os novos testes no ambiente de revisão.
+
+## Quinta execução Windows — 30/11/2026
+
+- Cobertura global incluindo Firebase: 88,4% (meta 90%; faltam 1,6 pontos percentuais). Admin 89,8%, auth 92,9%, cache 90,6%, config 98,5%, Firebase 79,2%, handlers 98,4%, qrengine 89,7%, server 89,4%, validation 97,2%, cmd/gateway 61,7%.
+- TestScopedResourcesIntegration, TestReservationIntegration e TestInvalidIDTokenIntegration passaram; a pesquisa do utilizador e a verificação de ID token válido foram ignoradas porque GQR_TEST_UID e GQR_TEST_ID_TOKEN não estavam definidos. Não confundir persistência real aprovada com autenticação completa.
+- GitHub Actions: Contratos aprovado (run 7); Documentação run 23 e Python run 36 aprovados após corrigir MD034 e formatação do exemplo. Go run 36 passou consistência de módulo depois de actualizar 24 checksums de go.sum com o diff exacto do CI; parou em gofmt de três ficheiros novos já formatados localmente pelo proprietário. Publicar essa formatação, executar nova CI e confirmar race. Não foram afrouxados os checks do pipeline.
+- Foram acrescentadas verificações de limites por proprietário, tabela de rate limiting, cancelamento da admissão e recuperação de entradas expiradas da cache. A cobertura destes casos ainda não foi medida.

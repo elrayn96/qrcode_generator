@@ -64,24 +64,26 @@ from pathlib import Path
 from src.schemas.pedido import PedidoRenderizacao
 from src.servicos.renderizacao import renderizar
 
-pedido = PedidoRenderizacao.model_validate({
-    "content": "https://example.com",
-    "output": {"format": "png", "size": 512, "margin": 4},
-    "options": {"errorCorrection": "H"},
-    "style": {
-        "modules": {
-            "shape": "rounded",
-            "gradient": {
-                "type": "linear",
-                "angle": 45,
-                "stops": [
-                    {"position": 0.0, "color": "#6D28D9"},
-                    {"position": 1.0, "color": "#172554"},
-                ],
+pedido = PedidoRenderizacao.model_validate(
+    {
+        "content": "https://example.com",
+        "output": {"format": "png", "size": 512, "margin": 4},
+        "options": {"errorCorrection": "H"},
+        "style": {
+            "modules": {
+                "shape": "rounded",
+                "gradient": {
+                    "type": "linear",
+                    "angle": 45,
+                    "stops": [
+                        {"position": 0.0, "color": "#6D28D9"},
+                        {"position": 1.0, "color": "#172554"},
+                    ],
+                },
             },
         },
-    },
-})
+    }
+)
 Path("qr-exemplo.png").write_bytes(renderizar(pedido).dados)
 ```
 

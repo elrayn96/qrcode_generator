@@ -102,3 +102,25 @@ func TestConcurrent(t *testing.T) {
 
 	wg.Wait()
 }
+
+func TestPutReclaimsExpiredEntries(t *testing.T) {
+	c := New(time.Minute, 8)
+	c.Put([]byte("expired"), []byte("old"), "png")
+	hash := sha256.Sum256([]byte("expired"))
+	c.mu.Lock()
+	e := c.entries[hash]
+	e.expires = time.Now().Add(-time.Minute)
+	c.entries[hash] = e
+	c.mu.Unlock()
+
+	c.Put([]byte("valid"), []byte("new"), "svg")
+	if _, _, ok := c.Get([]byte("expired")); ok {
+		t.Fatal("expired entry survived insertion")
+	}
+	if value, _, ok := c.Get([]byte("valid")); !ok || string(value) != "new" {
+		t.Fatal("valid entry lost")
+	}
+	if c.bytes != 3 {
+		t.Fatal("incorrect byte accounting")
+	}
+}
