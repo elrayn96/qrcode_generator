@@ -9,9 +9,9 @@
 | 2B | Contratos OpenAPI público e interno | 1; paralelo a 2A | Concluído |
 | 3A | Motor Python e validação QR | 2A/2B | Implementado (fase 4; baseline histórica aprovada) |
 | 3B | Gateway Go | 2A/2B | Implementado; testes Go normais aprovados |
-| 3C | Firebase e modelo de acesso | 2A/2B | Implementado; integração real da revisão pendente |
+| 3C | Firebase e modelo de acesso | 2A/2B | Implementado; autenticação e Firestore reais aprovados |
 | 3D | Tokens de design e protótipos | 1; paralelo | Conceito documentado; implementação pendente |
-| 4 | Integração, concorrência e quotas | 3A/3B/3C | Implementado; validação final da fase 5 |
+| 4 | Integração, concorrência e quotas | 3A/3B/3C | Implementado; integração autenticada aprovada |
 | 5A | Website | 2B/3D; mocks até 4 | Pendente |
 | 5B | Portal | 2B/3C/3D | Pendente |
 | 5C | Android | 2B/3D; mocks até 4 | Pendente |
@@ -32,8 +32,8 @@
 | 4.9 | Logótipos personalizados | Implementado |
 | 4.10 | Molduras e legendas | Implementado |
 | 4.11 | Endpoint interno | Implementado |
-| 4.12 | Validação integral | Baseline Windows: 1.026 testes aprovados; nova regressão pendente |
-| 5 | API Gateway | Implementado; testes Go normais aprovados em 30/11/2026; restantes verificações pendentes |
+| 4.12 | Validação integral | Baseline Windows: 1.026 testes aprovados; CI Python posterior aprovado |
+| 5 | API Gateway | Implementado e funcionalmente validado em 30/11/2026; cobertura 90,2% e confirmação visual |
 
 ## Referência de validação
 
@@ -48,7 +48,7 @@
 - Benchmarks reproduzíveis, memória e concorrência.
 - Regressão de segurança de logótipos e integração HTTP; não são funcionalidades por implementar.
 
-Próximo marco: concluir race com CGO, cobertura, vet/build, Ruff/Pytest, validação OpenAPI, E2E local e Firebase opt-in; só depois iniciar a fase de interfaces Web, Portal e Android.
+Próximo marco: interfaces Web, Portal e Android após revisão e integração da branch. Preservar os contratos, a segurança e os resultados da fase 5.
 
 ## Directrizes
 
