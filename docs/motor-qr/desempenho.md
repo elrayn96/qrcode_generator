@@ -1,5 +1,7 @@
 # Desempenho e optimização do motor QR
 
+Relatório histórico da optimização de 26/11/2026 (fase 4.8.7). Logótipos, molduras e HTTP foram acrescentados depois; os valores abaixo não representam medições da revisão da fase 5. Para novas medições Gateway–Motor, usar `Test-EndToEnd.ps1 -Benchmarks`.
+
 ## Objectivo e metodologia
 
 Reduzir o custo da renderização PNG preservando os resultados originais. A implementação inicial atribuía individualmente os canais RGBA e gerava camadas integrais mesmo quando apenas uma região era necessária.

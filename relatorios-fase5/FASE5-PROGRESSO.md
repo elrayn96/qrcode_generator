@@ -14,3 +14,9 @@
 - Scripts E2E e benchmarks locais; casos adicionais de política, concorrência, integração Firebase e motor.
 - Verificação estática executada: seis YAML, 218 referências, dois templates; quatro casos de identificação Python; diff sem whitespace incorrecto.
 - Go/gofmt, pytest, Ruff e PowerShell continuam indisponíveis. A fase não pode ser encerrada sem validação Windows/Firebase e correcção de eventuais regressões.
+
+## Evidência Windows e revisão documental — 30/11/2026
+
+- O proprietário correu a validação e os testes Go normais passaram; race bloqueado pelo pré-requisito CGO.
+- Revisão transversal dos Markdown para reflectir o código actual, incluindo README Gateway, arquitectura, persistência, quotas, roadmap e controlos de segurança.
+- Próximo passo: validar race, cobertura, vet/build, Python, contratos, E2E e Firebase opt-in. Preservar esta evidência sem alterar os resultados históricos.

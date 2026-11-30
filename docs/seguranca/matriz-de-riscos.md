@@ -1,6 +1,6 @@
 # Matriz de riscos
 
-Avaliação qualitativa inicial; controlos ainda não implementados.
+Avaliação qualitativa conservadora dos riscos. Os controlos RS01–RS09 estão representados no servidor em diferentes graus; validação final e riscos residuais permanecem, especialmente identidade Android declarada, indisponibilidade Firestore, deployment e futuras interfaces.
 
 | Risco | Probabilidade | Impacto | Controlo |
 |---|---|---|---|

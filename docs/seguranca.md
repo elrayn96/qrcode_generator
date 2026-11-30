@@ -2,7 +2,7 @@
 
 ## Modelo de confiança
 
-Firebase ID Token autentica programadores; verificar assinatura, emissor, audiência, validade e propriedade dos recursos. Chaves públicas identificam aplicações, não autenticam fortemente a origem. CORS protege interacções de browser, não impede clientes HTTP de falsificar Origin. Chaves privadas são exclusivas de servidores, geradas por CSPRNG, armazenadas como hash seguro (ou HMAC com segredo do servidor), comparadas em tempo constante e nunca registadas em logs.
+Firebase Admin SDK verifica ID Tokens e revogação; o Gateway verifica propriedade dos recursos. Chaves públicas identificam aplicações, não autenticam fortemente a origem. CORS não é autenticação e não impede clientes HTTP de declarar Origin. Chaves privadas são exclusivas de servidores, geradas por CSPRNG, armazenadas como SHA-256 e comparadas em tempo constante; nunca devem ser registadas em logs.
 
 | Cliente | Acesso |
 |---|---|
@@ -12,7 +12,7 @@ Firebase ID Token autentica programadores; verificar assinatura, emissor, audiê
 | Backend externo | qr_sk_, permissões e IP opcional |
 | Portal | Firebase ID Token; autorização por propriedade |
 
-Atestação futura, não garantia do MVP. Chaves públicas nunca autorizam administração. Origem ausente em cliente web restrito: rejeitar; validar esquema, host e porta. Não confiar em X-Forwarded-For salvo proxy autorizado. Revogação invalida cache local imediatamente; falha de validação não deve autorizar pedidos.
+Atestação permanece fora do MVP. Chaves API nunca autorizam administração. Origem web autorizada por correspondência exacta; origem ausente é rejeitada. O código não confia em X-Forwarded-For (não há suporte para proxies autorizados nesta fase). A revogação é consultada directamente na transacção Firestore; não existe cache de credenciais. Falha de persistência deve impedir pedidos autenticados.
 
 ## Protecções
 

@@ -1,4 +1,7 @@
 # Decisões
+
+Decisões da implementação e revisão; manter o histórico e não efectuar deployment ou alteração remota ao Firebase nesta fase.
+
 - Preservar base intacta e não realizar operações remotas.
 - Quota diária inicial 100 por aplicação, UTC; falhar fechado sem persistência.
 - Não usar cache de credenciais; validar estado e revogação no momento da reserva.

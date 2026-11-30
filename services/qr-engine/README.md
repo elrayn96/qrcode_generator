@@ -14,6 +14,9 @@ Python, FastAPI, Uvicorn, Segno, Pillow, Pydantic, ElementTree, Pytest e Ruff.
 - Personalização independente dos olhos, cores e gradientes lineares e radiais.
 - Fundos sólidos, translúcidos, transparentes e com gradientes.
 - Preservação geométrica dos padrões funcionais e composição regional optimizada.
+- Logótipos PNG/JPEG normalizados, correcção H, escala 5–20% e validação de tamanho.
+- Molduras e etiquetas; a moldura pode aumentar as dimensões finais.
+- HTTP privado, erros estruturados, no-store e correlação de identificador com o Gateway.
 
 ## Estrutura
 

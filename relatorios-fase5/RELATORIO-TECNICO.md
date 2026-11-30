@@ -1,6 +1,6 @@
 # Relatório técnico — revisão consolidada fase 5
 
-**Estado: fase não concluída; código alterado mas não compilado.** Base `56784f6f6d1cdc82b284d61c9e47e95292b357a3`. Branch pretendida `feat/api-gateway`.
+**Estado: fase em validação, ainda não concluída.** Base `56784f6f6d1cdc82b284d61c9e47e95292b357a3`. Branch `feat/api-gateway`. Testes Go normais aprovados na evidência Windows comunicada em 30/11/2026; race bloqueado pela configuração CGO.
 
 ## Resultados reais
 
@@ -12,7 +12,9 @@
 | Templates | 2 validados com JSON Schema Draft 2020-12 |
 | Identificação de pedidos | 4 casos de smoke test aprovados em Python 3.12 |
 | Diff whitespace | Sem diagnósticos |
-| Compilação, testes Go, race, vet, cobertura | Não executados: toolchain indisponível |
+| Testes Go normais | Aprovados na saída Windows do proprietário; não executados no ambiente de revisão |
+| Race | Não executado: CGO desactivado no Windows |
+| Build, vet, cobertura | Ainda sem evidência actual |
 | Python, Ruff e pytest | Não executados: Python 3.12.14 e ferramentas ausentes |
 | Firebase e E2E | Não executados |
 | Benchmarks | Não executados; não existem medições novas |

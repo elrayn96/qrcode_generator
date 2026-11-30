@@ -1,12 +1,12 @@
 # Concorrência, cache e quotas
 
-Go usa goroutines HTTP e worker pool limitado para controlar pressão sobre Python. Fila buffered, context com prazo total, select para cancelamento, WaitGroup no encerramento. Resposta síncrona; não existe fila persistente de trabalhos. Fila cheia devolve 503; limite de frequência/quota devolve 429 e Retry-After quando determinável.
+Go usa goroutines HTTP e semáforos por channels para limitar admissão e execução. Não existe um conjunto fixo de goroutines worker nem FIFO garantida. `select` permite cancelar a espera; `http.Server.Shutdown` coordena encerramento. Resposta síncrona, sem fila persistente. Fila cheia devolve 503; frequência/quota devolve 429 e Retry-After.
 
-## Política inicial proposta (ajustável após testes)
+## Política implementada
 
-2 workers Go, fila de 8, prazo total 15 s, 2 processos Python quando recursos permitirem. Token Bucket por aplicação e por IP anónimo; capacidade e taxa configuráveis. Não assumir que mais goroutines aumentam capacidade CPU. Cache em memória limitada, TTL proposto 60 s, RWMutex e invalidação na alteração/revogação. Não guardar conteúdos QR.
+2 slots Go, fila de 8, timeout de execução 15 s, motor Python com 1 processo por omissão. Capacidade dos slots/fila/timeout configurável; token bucket actualmente fixo em 60 tokens e 1/s por IP e aplicação. Biblioteca de cache em memória com mutex, limite de bytes/entradas e TTL configurável de 60 s, não ligada à renderização ou autorização. Não guardar conteúdos QR.
 
-Quota diária UTC por aplicação, reserva atómica antes de execução; pedidos aceites consomem quota mesmo se cancelados para impedir abuso. Rejeições anteriores à admissão não consomem quota. Separar contadores de utilização de quota. Firestore mantém quota persistente; reservas em blocos são optimização posterior, exigem análise de falhas. No modo simulado, reinício pode perder quota. MVP assume um gateway; múltiplas réplicas exigem coordenação distribuída.
+Quota diária UTC por aplicação, reserva atómica antes da execução; pedidos reservados consomem quota mesmo se cancelados. Rejeições anteriores à reserva não consomem quota. Firestore mantém reservas e resultados; a aplicação do limite IP local não é distribuída. Sem Firebase, apenas acesso anónimo limitado; não existe persistência simulada em produção. MVP assume um Gateway.
 
 ## Aceitação
 

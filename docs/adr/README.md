@@ -16,4 +16,4 @@
 | ADR-12 | Firestore por recurso, índice de hash e reserva transaccional | Limitar documentos e leituras; revogação consultada no estado persistente |
 | ADR-13 | Sem cache de autorização ou conteúdo QR | Revogação efectiva e privacidade; cache genérica permanece independente |
 
-Para alterações futuras: registar contexto, alternativas, decisão, consequências, estado e data. Detalhes de parâmetros, bibliotecas de teste e contratos permanecem propostas até revisão.
+ADRs 04–09, 12 e 13 orientam o servidor implementado; ADRs 02, 03 e 10 orientam interfaces ainda planeadas. A validação da fase 5 permanece em curso. Para alterações futuras: registar contexto, alternativas, decisão, consequências, estado e data.

@@ -1,6 +1,6 @@
 # Critérios de aceitação de segurança
 
-Testes a implementar durante o desenvolvimento.
+Critérios da fase 5. Existem casos automatizados para isolamento, credenciais, validação, concorrência, revogação e fila; os testes Go normais passaram na execução Windows comunicada. A aprovação individual de todos os critérios ainda requer evidência específica (incluindo Firebase, logs e validação visual).
 
 | ID | Cenário | Resultado esperado |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Modelo de ameaças
 
-Fronteiras: clientes → Gateway → motor; Gateway → Firebase.
+Fronteiras da implementação actual: clientes HTTP → Gateway → motor privado; Gateway → Firebase. As interfaces Web/Portal/Android e autenticação entre serviços em redes separadas permanecem planeadas. A tabela apresenta controlos, não certificação de segurança.
 
 | STRIDE | Ameaça | Controlo |
 |---|---|---|

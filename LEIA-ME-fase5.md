@@ -1,8 +1,10 @@
-# Fase 5 — revisão consolidada para validação
+# Fase 5 — revisão consolidada e procedimento de validação
 
 Branch `feat/api-gateway`, base `56784f6f6d1cdc82b284d61c9e47e95292b357a3`; checkpoint anterior `077423d7efb2e85e6d9e0840ddf0eb55bb095015`. Esta revisão está disponível para validação; não constitui release certificada. Não efectuar merge para `main` antes de cumprir os critérios finais.
 
 ## Instalação e validação Windows
+
+Em 30/11/2026, o proprietário executou a validação: a saída fornecida mostra os testes Go normais aprovados; o script interrompeu em `go test -race` porque CGO estava desactivado. Isto não constitui falha dos testes unitários, mas o race detector continua por executar. A execução não chegou às etapas seguintes.
 
 Pré-requisitos: Go 1.27.4, Python 3.15, dependências bloqueadas já instaladas, Git e PowerShell. Preservar o trabalho actual e actualizar a branch:
 
@@ -13,6 +15,20 @@ git pull --ff-only origin feat/api-gateway
 .\services\api-gateway\scripts\Validate-Fase5.ps1 -Format -Benchmarks -Contracts
 .\services\api-gateway\scripts\Test-EndToEnd.ps1 -Benchmarks -OpenImages
 ```
+
+### Race detector no Windows
+
+Verificar o ambiente antes de repetir a validação. Na pasta `services/api-gateway`:
+
+```powershell
+go env CGO_ENABLED
+Get-Command gcc -ErrorAction SilentlyContinue
+gcc --version
+$env:CGO_ENABLED = '1'
+go test -race ./... -count=1
+```
+
+Só executar `gcc --version` e activar CGO se existir um compilador C compatível com o Go instalado no PATH. Caso contrário, configurar esse compilador ou utilizar CI Linux. Se não for possível nesta sessão, executar separadamente vet, build, cobertura e benchmarks (ver README do Gateway); registar race como pendente, sem alterar os testes para o omitir da aceitação final.
 
 Rever as alterações de `gofmt` e repetir sem `-Format`. O script gera `coverage.out`, `coverage.txt` e `coverage.html` na pasta do Gateway apenas se a execução atingir essa etapa. A opção `-Contracts` exige Redocly CLI instalado previamente. O teste E2E inicia o motor e Gateway em portas locais 18001 e 18080, gera exemplos e preserva relatórios num destino temporário novo. Se uma porta estiver ocupada, escolher `-GatewayPort` e `-EnginePort` diferentes. Para integração real, utilizar um projecto autorizado e uma identidade de teste, mantendo as credenciais fora da árvore de trabalho:
 
@@ -36,9 +52,9 @@ Para validação OpenAPI, executar `npx --no-install @redocly/cli lint` se o CLI
 
 ## Estado e riscos
 
-Não compilado nesta execução: não está instalado o toolchain Go; o executável `go` disponível não é o compilador. Python é 3.12.14; pytest e Ruff não estão instalados. Não foram feitas validações Firebase reais nem benchmarks. Não existe cobertura medida nesta revisão. A baseline Windows comunicada pelo proprietário é histórica (1.026 testes Python e oito pacotes Go aprovados, vet e build aprovados); não representa aprovação das alterações.
+No ambiente da revisão não estavam disponíveis Go e Python nas versões requeridas. Posteriormente, a saída Windows de 30/11/2026 confirmou a aprovação dos testes Go normais, que também compilam os pacotes testados. Race foi bloqueado por CGO desactivado; não existe evidência nova de cobertura, vet/build completos, integração Firebase ou benchmarks. A baseline Windows anterior (1.026 testes Python e oito pacotes Go aprovados, vet e build aprovados) continua histórica.
 
-Continuam pendentes: validação de compilação/gofmt, suite completa e race; E2E real, Firebase e regressões TS01–TS10; validação OpenAPI completa e medição de custos Spark; validar a migração v1/v2 num ambiente isolado, se existirem dados legados; medir cobertura e atingir os objectivos; executar e interpretar benchmarks. A revisão implementa a lógica central, mas não pode ser declarada concluída enquanto estes critérios estiverem pendentes. Não publicar regras Firestore ou efectuar merge para `main` sem validação.
+Continuam pendentes: rever e versionar alterações de gofmt, race, vet/build; E2E real, Firebase e regressões TS01–TS10; Ruff/Pytest e validação OpenAPI completa; medição de custos Spark; validar a migração v1/v2 num ambiente isolado, se existirem dados legados; medir cobertura e atingir os objectivos; executar e interpretar benchmarks. A fase não pode ser declarada concluída enquanto estes critérios estiverem pendentes. Não publicar regras Firestore ou efectuar merge para `main` sem validação.
 
 ## Organização dos commits
 

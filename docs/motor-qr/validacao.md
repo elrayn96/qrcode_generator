@@ -10,7 +10,7 @@ Os testes encontram-se em `tests/unitarios/`, `tests/integracao/` e `tests/segur
 - Integração: conteúdo, níveis de correcção, dimensões, margens, personalização combinada, determinismo, isolamento, herança, consistência geométrica e saúde/prontidão.
 - Segurança: validação estrita, rejeição de propriedades desconhecidas e nulos indevidos, ausência de conteúdo original nas representações verificadas, estrutura SVG sem injecção de elementos executáveis ou referências externas nos gradientes, rejeição de posições inválidas e de preenchimentos translúcidos nos módulos e olhos.
 
-A segurança estrutural do SVG não garante a segurança do conteúdo descodificado. Autenticação, quotas, limites HTTP e concorrência dependem de etapas posteriores.
+A segurança estrutural do SVG não garante a segurança do conteúdo descodificado. O motor implementa limites HTTP e validação; o Gateway da fase 5 implementa autenticação, quotas e concorrência. A regressão conjunta ainda deve ser executada.
 
 ## Resultados de 26/11/2026
 
@@ -68,6 +68,6 @@ A CI verifica dependências, análise estática, formatação e testes. Os bench
 
 ## Pendências
 
-Descodificação automatizada, contraste, segurança e legibilidade com logótipos, molduras, validação contratual HTTP, integração com gateway e testes concorrentes. Permanece um aviso de depreciação de HTTPX no TestClient do Starlette.
+Descodificação automatizada, contraste, regressões de segurança e legibilidade com logótipos/molduras, validação contratual HTTP e execução dos testes E2E e concorrentes do Gateway. Logótipos e molduras já estão implementados. A baseline posterior comunicada pelo proprietário foi de 1.026 testes aprovados, 19,74 s e cinco avisos; os números de cobertura e linhas acima continuam históricos.
 
 Referência: `b90ba38dce5d73c9a7d22fc39801b9b6e4d786bb`.
