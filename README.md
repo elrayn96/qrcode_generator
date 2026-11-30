@@ -6,7 +6,7 @@
 
 > Geração e personalização gratuita de códigos QR estáticos, sem redireccionamentos proprietários.
 
-**Estado:** pré-MVP — motor QR, API Gateway e adaptadores Firebase implementados; interfaces Web, Portal e Android ainda não desenvolvidas. A fase 5 encontra-se em validação final. Os testes Go sem race passaram na execução Windows comunicada em 30/11/2026; as restantes verificações não estão confirmadas.
+**Estado:** pré-MVP — motor QR, API Gateway e adaptadores Firebase implementados; interfaces Web, Portal e Android ainda não desenvolvidas. A fase 5 encontra-se em validação final. Os pipelines Go (incluindo race), Python, contratos e documentação passaram em 30/11/2026; a cobertura integrada com Firestore atingiu 90,2%. A autenticação com ID Token válido e o E2E autenticado aguardam validação local.
 
 ## Visão e objectivos
 
@@ -254,6 +254,13 @@ Invoke-WebRequest http://127.0.0.1:8080/v1/qr/generate -Method Post -ContentType
 | REQUEST_TIMEOUT_SECONDS | 15 |
 | DAILY_QUOTA | 100 operações/dia UTC |
 | CACHE_TTL_SECONDS | 60 |
+
+### Resultados actuais de qualidade
+
+- Cobertura global Go com Firestore real: **90,2%** na execução Windows de 30/11/2026.
+- CI Go aprovado, incluindo race detector, vet e build; CI Python, documentação e contratos aprovados.
+- Firestore real: CRUD, isolamento, quotas concorrentes, revogação e resultados aprovados. Validação de ID Token válido e E2E autenticado pendentes; usar `Test-FirebaseIdentity.ps1 -EndToEnd` com conta de teste.
+- Medições Gateway–Motor: consultar [relatório de validação](relatorios-fase5/FASE5-VALIDACAO.md).
 
 ### Resultados históricos de qualidade
 
