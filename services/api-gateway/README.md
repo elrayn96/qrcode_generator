@@ -1,6 +1,6 @@
 # GQR — API Gateway
 
-Servidor Go com `net/http`, intermediação REST entre clientes, Firebase e o motor privado Python. Executável localmente; validação final da fase 5 em curso.
+Servidor Go com `net/http`, intermediação REST entre clientes, Firebase e o motor privado Python. Executável localmente; validação funcional da fase 5 aprovada.
 
 ## Funcionalidades implementadas
 
@@ -49,6 +49,6 @@ O detector de corridas no Windows exige CGO habilitado e um compilador C compat�
 
 Na raiz, `scripts/Validate-Fase5.ps1` na pasta deste serviço reúne qualidade, cobertura e benchmarks. `scripts/Test-EndToEnd.ps1` inicia serviços locais, gera imagens e verifica integração; `-Firebase` é opt-in. Ver [guia completo](../../LEIA-ME-fase5.md).
 
-Estado em 30/11/2026: cobertura global integrada de 90,2%, Firestore real aprovado, CI Go com race, vet e build aprovado, benchmarks locais aprovados. Restam identidade Firebase válida e E2E autenticado.
+Estado em 30/11/2026: cobertura global integrada de 90,2%, Firestore real aprovado, CI Go com race, vet e build aprovado, benchmarks locais aprovados. Identidade Firebase válida, E2E autenticado e validação visual também aprovados.
 
 Na raiz, executar `./services/api-gateway/scripts/Test-FirebaseIdentity.ps1 -EndToEnd` em PowerShell. Reutiliza ID Token já disponível ou solicita a Web API Key e login da conta de teste localmente, sem guardar segredos. Consultar o [guia completo](../../LEIA-ME-fase5.md).
