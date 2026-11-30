@@ -23,10 +23,12 @@ try {
     } else {
         Invoke-Checked go @('test','./...','-race','-count=1')
     }
-    Invoke-Checked go @('test','./...','-coverprofile=coverage.out')
-    & go tool cover -func=coverage.out | Set-Content -Encoding utf8 coverage.txt
+    Invoke-Checked go @('test','./...','-coverprofile','coverage.out')
+    if (-not (Test-Path -LiteralPath 'coverage.out' -PathType Leaf)) { throw 'Perfil de cobertura não encontrado' }
+    $coverArgs = @('tool','cover','-func','coverage.out')
+    & go @coverArgs | Set-Content -Encoding utf8 coverage.txt
     if ($LASTEXITCODE -ne 0) { throw 'Cobertura falhou' }
-    Invoke-Checked go @('tool','cover','-html=coverage.out','-o=coverage.html')
+    Invoke-Checked go @('tool','cover','-html','coverage.out','-o','coverage.html')
     Invoke-Checked go @('vet','./...')
     Invoke-Checked go @('build','./...')
     if ($Firebase) {
