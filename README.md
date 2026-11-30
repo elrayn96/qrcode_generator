@@ -246,7 +246,7 @@ Invoke-WebRequest http://127.0.0.1:8080/v1/qr/generate -Method Post -ContentType
 |---|---|
 | API_HOST | 127.0.0.1 |
 | API_PORT | 8080 |
-| QR_ENGINE_URL | http://127.0.0.1:8001 |
+| QR_ENGINE_URL | `http://127.0.0.1:8001` |
 | APP_ENV | development |
 | LOG_LEVEL | INFO |
 | WORKER_COUNT | 2 |
