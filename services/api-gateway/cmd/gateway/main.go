@@ -35,6 +35,7 @@ func main() {
 			log.Fatal("Firebase initialization failed")
 		}
 		defer client.Close()
+		handler = server.NewAuthorized(cfg, client)
 		mux := http.NewServeMux()
 		mux.Handle("/", handler)
 		a := admin.Handler(client, client)

@@ -31,7 +31,9 @@ paths:
     get:
       operationId: listTemplates
       summary: Listar modelos
-      security: []
+      security:
+      - ApiKey: []
+      - {}
       responses:
         '200':
           description: Sucesso
@@ -42,6 +44,18 @@ paths:
                 items:
                   $ref: schemas/administracao.yaml#/$defs/Template
                 maxItems: 100
+        '401':
+          description: Credencial inválida ou revogada
+          content:
+            application/problem+json:
+              schema:
+                $ref: schemas/erro.yaml#/$defs/Problem
+        '403':
+          description: Permissão ou restrição não satisfeita
+          content:
+            application/problem+json:
+              schema:
+                $ref: schemas/erro.yaml#/$defs/Problem
         '429':
           description: Pedido rejeitado
           content:

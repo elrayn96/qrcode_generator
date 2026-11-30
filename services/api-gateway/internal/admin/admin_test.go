@@ -31,6 +31,7 @@ func TestAdmin(t *testing.T) {
 	h := Handler(m, verify{})
 	call := func(method, path, body, user string, want int) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		if body!="" {r.Header.Set("Content-Type","application/json")}
 		if user != "" {
 			r.Header.Set("Authorization", "Bearer "+user)
 		}
@@ -46,12 +47,20 @@ func TestAdmin(t *testing.T) {
 	var p Project
 	json.Unmarshal(w.Body.Bytes(), &p)
 	path := "/v1/projects/" + p.ID
+	call("GET", "/v1/projects", "", "alice", 200)
+	call("GET", path, "", "alice", 200)
+	call("POST", "/v1/projects", `{"name":"P","unexpected":true}`, "alice", 422)
 	call("GET", path, "", "bob", 404)
 	call("PATCH", path, `{"name":"P2"}`, "alice", 200)
 	w = call("POST", path+"/applications", `{"name":"A","type":"backend","permissions":["generate"]}`, "alice", 201)
 	var a Application
 	json.Unmarshal(w.Body.Bytes(), &a)
 	ap := "/v1/applications/" + a.ID
+	call("GET", path+"/applications", "", "alice", 200)
+	call("GET", ap, "", "alice", 200)
+	call("PATCH", ap, `{"enabled":false}`, "alice", 200)
+	call("PATCH", ap, `{"enabled":true}`, "alice", 200)
+	call("GET", ap+"/usage", "", "alice", 200)
 	w = call("POST", ap+"/keys", `{"name":"K"}`, "alice", 201)
 	var k map[string]string
 	json.Unmarshal(w.Body.Bytes(), &k)

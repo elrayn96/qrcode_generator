@@ -190,13 +190,19 @@ O Gateway valida e canonicaliza os pedidos públicos, encaminha-os ao motor, dev
 | GET /readyz | Verifica o motor |
 | POST /v1/qr/generate | Implementado |
 | POST /v1/qr/preview | Implementado |
-| GET /v1/templates | Lista vazia provisória |
-| Projectos, aplicações e chaves | Implementação administrativa inicial; validação Firebase pendente |
-| Utilização e quotas | Pendente |
+| GET /v1/templates | Catálogo estático de estilos, com autorização opcional |
+| Projectos, aplicações e chaves | Operações administrativas e persistência por recurso; validação pendente |
+| Utilização e quotas | Reserva diária Firestore e consulta por aplicação; validação pendente |
 
 ### Firebase
 
-SDKs instalados: Firebase Admin v4.23.0, Firestore v1.29.2 e Google API v0.311.0. O teste remoto de consulta passou no ambiente Windows. O adaptador verifica ID tokens e revogação. O novo módulo administrativo separa os recursos por proprietário e guarda apenas hashes das chaves, mas ainda não autoriza pedidos de geração por chave. Restrições de aplicação e quotas continuam pendentes. A persistência proposta utiliza um documento por proprietário, com limites de recursos; não é ainda o modelo definitivo de produção.
+SDKs declarados: Firebase Admin v4.23.0, Firestore v1.29.2 e Google API v0.311.0. O teste remoto de consulta passou historicamente no ambiente Windows. O adaptador verifica ID tokens e revogação. A revisão da fase 5 introduz documentos por recurso, índice de hashes de chaves e reserva transaccional de quota. A compilação e integração desta revisão ainda não foram demonstradas; consultar [relatório da fase 5](LEIA-ME-fase5.md).
+
+O proprietário autentica operações administrativas através de `Authorization: Bearer` com um Firebase ID Token. As aplicações web, Android e backend têm permissões distintas (`generate`, `preview`, `templates`). As chaves públicas `qr_pk_` e privadas `qr_sk_` são geradas no servidor; apenas a criação devolve o segredo completo. As restrições web usam origens exactas; Android usa identificadores declarados, não atestação; backend pode restringir IPs. O endereço utilizado é o da ligação, sem confiar em cabeçalhos de encaminhamento.
+
+A quota inicial é de 100 operações por aplicação por dia UTC. Pedidos inválidos e rejeições anteriores à admissão não consomem quota; pedidos reservados consomem-na mesmo em caso de falha ou cancelamento. O limite por IP utiliza token bucket (60 tokens, reposição de um por segundo). Não existe cache de credenciais nem de imagens; a revogação é consultada no Firestore.
+
+Documentação detalhada: [modelo de dados](docs/modelo-de-dados.md), [concorrência](docs/concorrencia.md), [segurança](docs/seguranca.md) e [contratos](packages/api-contracts/README.md).
 
 ### Arranque local (PowerShell)
 

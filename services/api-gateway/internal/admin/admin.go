@@ -9,6 +9,7 @@ import (
 	"errors"
 	"github.com/elrayn96/qrcode_generator/services/api-gateway/internal/auth"
 	"io"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -29,7 +30,7 @@ type Application struct {
 	Type         string              `json:"type"`
 	Enabled      bool                `json:"enabled"`
 	Permissions  []string            `json:"permissions,omitempty"`
-	Restrictions map[string][]string `json:"-"`
+	Restrictions *Restrictions `json:"restrictions,omitempty"`
 }
 type Key struct {
 	ID            string `json:"id"`
@@ -44,9 +45,11 @@ type State struct {
 	Projects     map[string]Project
 	Applications map[string]Application
 	Keys         map[string]Key
+	Usage        map[string]Usage
 }
 
 func (s *State) Init() {
+	if s.Usage == nil { s.Usage = map[string]Usage{} }
 	if s.Projects == nil {
 		s.Projects = map[string]Project{}
 	}
@@ -76,11 +79,20 @@ type input struct {
 	Type        string   `json:"type,omitempty"`
 	Enabled     *bool    `json:"enabled,omitempty"`
 	Permissions []string `json:"permissions,omitempty"`
+	Restrictions *Restrictions `json:"restrictions,omitempty"`
 }
 
 func read(w http.ResponseWriter, r *http.Request) (input, error) {
 	var v input
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
+	body,err:=io.ReadAll(http.MaxBytesReader(w,r.Body,16384));if err!=nil{return v,err}
+	fields:=map[string]json.RawMessage{}
+	if err=json.Unmarshal(body,&fields);err!=nil||fields==nil{return v,invalid}
+	allowed:=map[string]bool{"name":true}
+	parts:=strings.Split(strings.Trim(r.URL.Path,"/"),"/")
+	if len(parts)==4 && parts[1]=="projects" && parts[3]=="applications" && r.Method=="POST" {allowed["type"]=true;allowed["permissions"]=true;allowed["restrictions"]=true}
+	if len(parts)==3 && parts[1]=="applications" && r.Method=="PATCH" {allowed["enabled"]=true;allowed["permissions"]=true;allowed["restrictions"]=true}
+	for k,raw:=range fields{if !allowed[k]||string(raw)=="null"{return v,invalid}}
+	d := json.NewDecoder(strings.NewReader(string(body)))
 	d.DisallowUnknownFields()
 	if e := d.Decode(&v); e != nil {
 		return v, invalid
@@ -104,8 +116,12 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 			w.WriteHeader(status)
 			json.NewEncoder(w).Encode(map[string]any{"type": "about:blank", "title": http.StatusText(status), "status": status, "code": code, "requestId": rid})
 		}
+		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
 		uid, e := auth.Authenticate(r, verifier)
 		if e != nil {
+			if ctx.Err() != nil { fail(503,"authentication_unavailable");return }
 			fail(401, "unauthorized")
 			return
 		}
@@ -118,18 +134,19 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 			fail(404, "not_found")
 			return
 		}
+		if len(p)>=3 && !validID(p[2]) { fail(404,"not_found");return }
 		var v input
 		if r.Method == "POST" || r.Method == "PATCH" {
+			mt,_,err:=mime.ParseMediaType(r.Header.Get("Content-Type"));if err!=nil||mt!="application/json"{fail(415,"unsupported_media_type");return}
 			v, e = read(w, r)
 			if e != nil {
+				var large *http.MaxBytesError;if errors.As(e,&large){fail(413,"body_too_large");return}
 				fail(422, "invalid_request")
 				return
 			}
 		}
 		var out any
 		status := 200
-		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
-		defer cancel()
 		e = store.Update(ctx, uid, func(s *State) error {
 			s.Init()
 			out = nil
@@ -145,7 +162,7 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 						}
 						out = a
 					case "POST":
-						if !validName(v.Name) || v.Type != "" || v.Enabled != nil || v.Permissions != nil {
+						if !validName(v.Name) || v.Type != "" || v.Enabled != nil || v.Permissions != nil || v.Restrictions != nil {
 							return invalid
 						}
 						if len(s.Projects) >= 100 {
@@ -169,7 +186,7 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 					case "GET":
 						out = x
 					case "PATCH":
-						if !validName(v.Name) || v.Type != "" || v.Enabled != nil || v.Permissions != nil {
+						if !validName(v.Name) || v.Type != "" || v.Enabled != nil || v.Permissions != nil || v.Restrictions != nil {
 							return invalid
 						}
 						x.Name = v.Name
@@ -199,13 +216,13 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 						}
 						out = a
 					case "POST":
-						if !validName(v.Name) || (v.Type != "web" && v.Type != "android" && v.Type != "backend") || v.Enabled != nil || !permissions(v.Permissions) {
+						if !validName(v.Name) || (v.Type != "web" && v.Type != "android" && v.Type != "backend") || v.Enabled != nil || !permissions(v.Permissions) || !ValidRestrictions(v.Type, v.Restrictions) {
 							return invalid
 						}
 						if len(s.Applications) >= 100 {
 							return conflict
 						}
-						a := Application{ID: id(), ProjectID: x.ID, Name: v.Name, Type: v.Type, Enabled: true, Permissions: v.Permissions}
+						a := Application{ID: id(), ProjectID: x.ID, Name: v.Name, Type: v.Type, Enabled: true, Permissions: v.Permissions, Restrictions: v.Restrictions}
 						s.Applications[a.ID] = a
 						out = a
 						status = 201
@@ -227,7 +244,7 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 					case "GET":
 						out = a
 					case "PATCH":
-						if v.Type != "" || !permissions(v.Permissions) {
+						if v.Type != "" || !permissions(v.Permissions) || !ValidRestrictions(a.Type, v.Restrictions) {
 							return invalid
 						}
 						if v.Name != "" {
@@ -242,6 +259,7 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 						if v.Permissions != nil {
 							a.Permissions = v.Permissions
 						}
+						if v.Restrictions != nil { a.Restrictions = v.Restrictions }
 						s.Applications[a.ID] = a
 						out = a
 					case "DELETE":
@@ -251,10 +269,15 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 							}
 						}
 						delete(s.Applications, a.ID)
+						delete(s.Usage, a.ID)
 						status = 204
 					default:
 						return missing
 					}
+					return nil
+				}
+				if len(p) == 4 && p[3] == "usage" && r.Method == "GET" {
+					out = CurrentUsage(s.Usage[a.ID], time.Now())
 					return nil
 				}
 				if len(p) == 4 && p[3] == "keys" {
@@ -268,7 +291,7 @@ func Handler(store Store, verifier auth.Verifier) http.Handler {
 						}
 						out = keys
 					case "POST":
-						if !validName(v.Name) || v.Type != "" || v.Enabled != nil || v.Permissions != nil {
+						if !validName(v.Name) || v.Type != "" || v.Enabled != nil || v.Permissions != nil || v.Restrictions != nil {
 							return invalid
 						}
 						if len(s.Keys) >= 200 {

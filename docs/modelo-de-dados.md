@@ -12,4 +12,12 @@ IDs gerados pelo servidor; datas UTC; referências validadas. Projectos pertence
 
 ## Local
 
+## Persistência proposta nesta revisão da fase 5
+
+`gateway_owners_v2/{sha256(uid)}` identifica o proprietário e serializa alterações administrativas. As subcolecções `projects`, `applications`, `keys` e `usage` armazenam documentos individuais. `gateway_key_index/{sha256(chave)}` aponta para o proprietário e ID da chave, sem segredo em texto. A reserva lê o índice, chave, aplicação e quota numa transacção; alterações administrativas modificam apenas documentos alterados. Os limites são 100 projectos, 100 aplicações e 200 chaves por proprietário. Consultas administrativas ainda carregam os mapas completos dentro destes limites: monitorizar custos Spark e optimizar consultas por recurso antes de aumentar limites.
+
+### Migração (não executada)
+
+O esquema anterior `gateway_owners/{sha256(uid)}` não é apagado. O novo adaptador recusa proprietários legados sem documento v2. Antes de activar o Gateway para dados existentes, parar as escritas antigas, efectuar backup administrativamente por procedimento autorizado, inventariar IDs e relações, copiar projectos, aplicações e chaves (incluindo hashes e revogação) e respectivos índices para a estrutura v2, verificar contagens e relações, e criar o marcador v2 apenas após validação. Revogar e recriar chaves se a integridade dos hashes não puder ser garantida. Não executar migração em produção com este pacote sem validação num projecto isolado. Preservar a origem para rollback; não publicar regras remotamente.
+
 Web: IndexedDB para histórico; preferências locais. Android: armazenamento privado, com tecnologia concreta a escolher (Room/DataStore propostos). Registo: id, tipo, conteúdo, estilo, data e referência ao ficheiro local. Permitir eliminação individual e total. Conteúdos sensíveis (Wi-Fi) não entram no histórico por omissão; evitar backups não intencionais. Nenhum conteúdo QR, logótipo ou imagem gerada no Firestore.

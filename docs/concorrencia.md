@@ -10,4 +10,6 @@ Quota diária UTC por aplicação, reserva atómica antes de execução; pedidos
 
 ## Aceitação
 
+Revisão fase 5: quota de 100 reservas/dia UTC por aplicação; limites por IP e por aplicação de 60 tokens e reposição de 1/s, mapa de IP limitado a 10.000 endereços. O bucket de aplicação é actualizado na mesma transacção da quota. A ausência de cache de autorização evita aceitar estados revogados. A contabilização de conclusão/falha ainda requer desenvolvimento e validação. A reserva ocorre depois da admissão e validação canónica, antes da execução no motor. As medições desta revisão estão pendentes.
+
 Sem data races; nunca ultrapassar número de operações admitidas; fila limitada; cancelamento não bloqueia workers; revogação local imediata; quota consistente sob concorrência. Medir p50/p95, throughput, CPU, RAM e rejeições.
