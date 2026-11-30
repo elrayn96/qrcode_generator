@@ -49,4 +49,6 @@ O detector de corridas no Windows exige CGO habilitado e um compilador C compat�
 
 Na raiz, `scripts/Validate-Fase5.ps1` na pasta deste serviço reúne qualidade, cobertura e benchmarks. `scripts/Test-EndToEnd.ps1` inicia serviços locais, gera imagens e verifica integração; `-Firebase` é opt-in. Ver [guia completo](../../LEIA-ME-fase5.md).
 
-Estado em 30/11/2026: testes Go normais aprovados na execução Windows comunicada; race interrompido por CGO desactivado. Não existe resultado actual confirmado de race, cobertura, vet/build, benchmarks ou Firebase E2E.
+Estado em 30/11/2026: cobertura global integrada de 90,2%, Firestore real aprovado, CI Go com race, vet e build aprovado, benchmarks locais aprovados. Restam identidade Firebase válida e E2E autenticado.
+
+Na raiz, executar `./services/api-gateway/scripts/Test-FirebaseIdentity.ps1 -EndToEnd` em PowerShell. Reutiliza ID Token já disponível ou solicita a Web API Key e login da conta de teste localmente, sem guardar segredos. Consultar o [guia completo](../../LEIA-ME-fase5.md).
