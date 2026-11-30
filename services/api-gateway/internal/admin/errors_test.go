@@ -18,8 +18,8 @@ func TestAdministrativeErrors(t *testing.T) {
 	store := &memory{data: map[string]*State{}}
 	for _, tc := range []struct {
 		name, method, path, body, media string
-		store                          Store
-		status                         int
+		store                           Store
+		status                          int
 	}{
 		{"storage unavailable", "GET", "/v1/projects", "", "", unavailableStore{}, 503},
 		{"storage absent", "GET", "/v1/projects", "", "", nil, 503},

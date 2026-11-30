@@ -11,8 +11,8 @@ import (
 func TestClientRestrictions(t *testing.T) {
 	for _, tc := range []struct {
 		name, kind, origin, address, pkg, fingerprint string
-		r                                            *Restrictions
-		want                                         bool
+		r                                             *Restrictions
+		want                                          bool
 	}{
 		{name: "web allowed", kind: "web", origin: "https://example.com", r: &Restrictions{Origins: []string{"https://example.com"}}, want: true},
 		{name: "web origin absent", kind: "web", r: &Restrictions{Origins: []string{"https://example.com"}}},

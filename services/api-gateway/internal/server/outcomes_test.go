@@ -37,8 +37,8 @@ func TestTrackedAuthorizationOutcomes(t *testing.T) {
 	defer engine.Close()
 	for _, tc := range []struct {
 		name, method, path, body string
-		authorizerStatus, want  int
-		finished, success      bool
+		authorizerStatus, want   int
+		finished, success        bool
 	}{
 		{"templates success", "GET", "/v1/templates", "", 200, 200, true, true},
 		{"engine failure", "POST", "/v1/qr/generate", `{"type":"text","data":{"text":"test"}}`, 200, 503, true, false},
