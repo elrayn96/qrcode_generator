@@ -35,7 +35,7 @@ function Invoke-Admin($method, $resource, $data = $null) {
     try { Invoke-RestMethod @params } catch { throw "Operação administrativa falhou ($method)" }
 }
 function Render($name, $format, $style, $preview = $false, $headers = @{}) {
-    $body = @{type='text'; data=@{text='GQR validation example'}; output=@{format=$format;size=512;margin=4}; options=@{errorCorrection='H'}; style=$style} | ConvertTo-Json -Depth 20 -Compress
+    $body = @{type='text'; data=@{text='ntizoconnect'}; output=@{format=$format;size=512;margin=4}; options=@{errorCorrection='H'}; style=$style} | ConvertTo-Json -Depth 20 -Compress
     $route = if ($preview) { 'preview' } else { 'generate' }
     $file = Join-Path $destination "$name.$format"
     try { $r = Invoke-WebRequest -UseBasicParsing -Uri "$base/v1/qr/$route" -Method Post -ContentType 'application/json' -Body $body -Headers $headers -TimeoutSec 25 -OutFile $file -PassThru }
@@ -81,9 +81,9 @@ try {
     Render 'png' 'png' @{}
     Render 'svg' 'svg' @{}
     Render 'preview' 'png' @{modules=@{shape='rounded';color='#183A59'}} $true
-    $logo = & $python -c 'import io,base64; from PIL import Image; b=io.BytesIO(); Image.new("RGB",(48,48),"#183A59").save(b,format="PNG"); print(base64.b64encode(b.getvalue()).decode())'
+    $logo = & $python -c 'import io,base64; from PIL import Image; b=io.BytesIO(); Image.new("RGB",(80,40),"#183A59").save(b,format="PNG"); print(base64.b64encode(b.getvalue()).decode())'
     if ($LASTEXITCODE -ne 0) { throw 'Logótipo de teste não gerado' }
-    Render 'logo' 'png' @{logo=@{mediaType='image/png';base64=$logo;scale=0.15;padding=2}}
+    Render 'logo' 'png' @{logo=@{mediaType='image/png';base64=$logo;scale=0.1;padding=1}}
     Render 'frame' 'svg' @{frame=@{label='Leia o QR';position='bottom'}}
     if ($Firebase) {
         $project = Invoke-Admin POST '/v1/projects' @{name=('gqr-test-' + [guid]::NewGuid().ToString('N'))}
