@@ -1,10 +1,10 @@
 # Fase 5 — revisão consolidada e procedimento de validação
 
-Branch `feat/api-gateway`, base `56784f6f6d1cdc82b284d61c9e47e95292b357a3`; checkpoint anterior `077423d7efb2e85e6d9e0840ddf0eb55bb095015`. Esta revisão está disponível para validação; não constitui release certificada. Não efectuar merge para `main` antes de cumprir os critérios finais.
+Branch `feat/api-gateway`, base `56784f6f6d1cdc82b284d61c9e47e95292b357a3`; checkpoint anterior `077423d7efb2e85e6d9e0840ddf0eb55bb095015`. Implementação e validação funcional aprovadas em 30/11/2026. Não constitui release certificada ou deployment público.
 
 ## Instalação e validação Windows
 
-Em 30/11/2026, o proprietário executou a validação: a saída fornecida mostra os testes Go normais aprovados; o script interrompeu em `go test -race` porque CGO estava desactivado. Isto não constitui falha dos testes unitários, mas o race detector continua por executar. A execução não chegou às etapas seguintes.
+Em 30/11/2026, o proprietário executou a validação: a saída fornecida mostra os testes Go normais aprovados; o script interrompeu em `go test -race` porque CGO estava desactivado. Isto não constitui falha dos testes unitários, mas o race detector não foi executado naquela tentativa. Posteriormente passou no GitHub Actions.
 
 Pré-requisitos: Go 1.27.4, Python 3.15, dependências bloqueadas já instaladas, Git e PowerShell. Preservar o trabalho actual e actualizar a branch:
 
@@ -65,9 +65,9 @@ Para validação OpenAPI, executar `npx --no-install @redocly/cli lint` se o CLI
 
 ## Estado e riscos
 
-No ambiente da revisão não estavam disponíveis Go e Python nas versões requeridas. Posteriormente, a saída Windows de 30/11/2026 confirmou a aprovação dos testes Go normais, que também compilam os pacotes testados. Race foi bloqueado por CGO desactivado; não existe evidência nova de cobertura, vet/build completos, integração Firebase ou benchmarks. A baseline Windows anterior (1.026 testes Python e oito pacotes Go aprovados, vet e build aprovados) continua histórica.
+No ambiente da revisão não estavam disponíveis Go e Python nas versões requeridas. Posteriormente, a saída Windows de 30/11/2026 confirmou a aprovação dos testes Go normais, que também compilam os pacotes testados. Inicialmente, race foi bloqueado por CGO desactivado no Windows; posteriormente foi aprovado no CI Linux, tal como vet/build. Os resultados de cobertura, Firebase e benchmarks estão registados. A baseline Windows anterior (1.026 testes Python e oito pacotes Go aprovados, vet e build aprovados) continua histórica.
 
-Estado actualizado: CI Go, Python, documentação e contratos aprovados; race, vet e build aprovados no CI; cobertura global com Firestore 90,2%; benchmarks e persistência real aprovados. Pendem validação de identidade válida, E2E autenticado e conclusão da revisão TS01–TS10, além da descodificação visual manual. Migração v1/v2 só se existirem dados legados. Não publicar regras Firestore ou efectuar merge para `main` sem validação.
+Estado actualizado: CI Go, Python, documentação e contratos aprovados; race, vet e build aprovados no CI; cobertura global com Firestore 90,2%; benchmarks e persistência real aprovados. Identidade válida, E2E autenticado, testes TS01–TS10 no âmbito do servidor e confirmação visual do proprietário aprovados. Permanecem limitações de cobertura de caminhos do SDK, atestação Android e descodificação automatizada independente. Migração v1/v2 só se existirem dados legados. Não publicar regras Firestore ou efectuar merge para `main` sem validação.
 
 ## Organização dos commits
 
