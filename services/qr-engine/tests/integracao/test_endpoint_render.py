@@ -40,3 +40,15 @@ def test_indisponivel():
         client.app.state.pronto = False
         r = client.post(ROTA, json={"content": "abc"})
     assert r.status_code == 503
+
+
+def test_correlacao_gateway():
+    identificador = "0123456789abcdef0123456789abcdef"
+    with TestClient(criar_aplicacao()) as client:
+        resposta = client.post(ROTA, json={"content": "GQR"}, headers={"X-Request-ID": identificador})
+        erro = client.post(ROTA, json={}, headers={"X-Request-ID": identificador})
+    assert resposta.status_code == 200
+    assert resposta.headers["X-Request-ID"] == identificador
+    assert erro.status_code == 422
+    assert erro.headers["X-Request-ID"] == identificador
+    assert erro.json()["requestId"] == identificador

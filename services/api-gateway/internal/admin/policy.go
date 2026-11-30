@@ -35,6 +35,8 @@ type Usage struct {
 	ResetAt time.Time `json:"resetAt"`
 	Tokens float64 `json:"-"`
 	LastRefill time.Time `json:"-"`
+	Completed int `json:"-"`
+	Failed int `json:"-"`
 }
 
 const DailyLimit = 100
@@ -44,15 +46,23 @@ func validID(id string) bool {
 }
 
 func CurrentUsage(u Usage, now time.Time) Usage {
+	return CurrentUsageFor(u,now,DailyLimit)
+}
+func CurrentUsageFor(u Usage, now time.Time, limit int) Usage {
+	if limit <= 0 { limit = DailyLimit }
 	now = now.UTC()
 	reset := time.Date(now.Year(),now.Month(),now.Day()+1,0,0,0,0,time.UTC)
-	if !u.ResetAt.Equal(reset) { return Usage{Limit: DailyLimit, ResetAt: reset, Tokens:60, LastRefill:now} }
+	if !u.ResetAt.Equal(reset) { return Usage{Limit: limit, ResetAt: reset, Tokens:60, LastRefill:now} }
+	u.Limit=limit
 	return u
 }
 
 // Admit consumes one quota unit and one token in the same atomic store update.
 func Admit(u Usage, now time.Time) (Usage,time.Duration,bool) {
-	u=CurrentUsage(u,now)
+	return AdmitFor(u,now,DailyLimit)
+}
+func AdmitFor(u Usage, now time.Time, limit int) (Usage,time.Duration,bool) {
+	u=CurrentUsageFor(u,now,limit)
 	if u.Used>=u.Limit { return u,u.ResetAt.Sub(now),false }
 	if u.LastRefill.IsZero() {u.Tokens=60;u.LastRefill=now}
 	elapsed:=max(0,now.Sub(u.LastRefill).Seconds());u.Tokens=min(60,u.Tokens+elapsed)

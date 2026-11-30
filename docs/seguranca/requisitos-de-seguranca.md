@@ -8,4 +8,6 @@
 - RS06: verificar formato real e limites de descompressão de imagens.
 - RS07: excluir segredos do Git e dos logs; adicionar análise automatizada posteriormente.
 - RS08: negar acesso directo ao Firestore e ao motor; validar consultas e permissões.
-- RS09: revogar chaves e invalidar cache.
+- RS09: revogar chaves e consultar estado persistente; a implementação não usa cache de autorização.
+
+Estado: controlos de servidor implementados; verificação completa TS01–TS10 não demonstrada. Análise automatizada adicional, HTTPS e protecção de rede de produção dependem das fases posteriores.

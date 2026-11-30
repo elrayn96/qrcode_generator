@@ -14,6 +14,9 @@ Python, FastAPI, Uvicorn, Segno, Pillow, Pydantic, ElementTree, Pytest e Ruff.
 - Personalização independente dos olhos, cores e gradientes lineares e radiais.
 - Fundos sólidos, translúcidos, transparentes e com gradientes.
 - Preservação geométrica dos padrões funcionais e composição regional optimizada.
+- Logótipos PNG/JPEG normalizados, correcção H, escala 5–20% e validação de tamanho.
+- Molduras e etiquetas; a moldura pode aumentar as dimensões finais.
+- HTTP privado, erros estruturados, no-store e correlação de identificador com o Gateway.
 
 ## Estrutura
 
@@ -52,7 +55,7 @@ Endereço predefinido: `http://127.0.0.1:8001`.
 | GET | `/healthz` | Saúde |
 | GET | `/readyz` | Prontidão |
 
-A renderização está disponível na camada de serviços Python. O endpoint HTTP de renderização permanece pendente.
+A renderização está disponível no endpoint privado `POST /internal/v1/render`. O motor devolve PNG/SVG, `Cache-Control: no-store` e um identificador de pedido; a revisão da fase 5 propaga o identificador gerado pelo Gateway.
 
 ## Exemplo
 
@@ -65,12 +68,19 @@ pedido = PedidoRenderizacao.model_validate({
     "content": "https://example.com",
     "output": {"format": "png", "size": 512, "margin": 4},
     "options": {"errorCorrection": "H"},
-    "style": {"modules": {"shape": "rounded", "gradient": {
-        "type": "linear", "angle": 45, "stops": [
-            {"position": 0.0, "color": "#6D28D9"},
-            {"position": 1.0, "color": "#172554"},
-        ],
-    }}},
+    "style": {
+        "modules": {
+            "shape": "rounded",
+            "gradient": {
+                "type": "linear",
+                "angle": 45,
+                "stops": [
+                    {"position": 0.0, "color": "#6D28D9"},
+                    {"position": 1.0, "color": "#172554"},
+                ],
+            },
+        },
+    },
 })
 Path("qr-exemplo.png").write_bytes(renderizar(pedido).dados)
 ```
@@ -96,4 +106,4 @@ Referência de 26/11/2026: 903 testes aprovados, cobertura global de 97,45% e re
 
 ## Pendências
 
-Logótipos, molduras, legendas, endpoint interno, descodificação automatizada independente e integração com o gateway.
+Descodificação automatizada independente e execução dos testes de regressão da integração com o Gateway.

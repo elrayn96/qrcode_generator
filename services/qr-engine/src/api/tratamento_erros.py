@@ -1,10 +1,9 @@
-from uuid import uuid4
-
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from src.api.identificacao import identificar_pedido
 from src.core.excecoes import (
     ErroDadosInvalidos,
     ErroMotor,
@@ -17,8 +16,9 @@ def resposta_problema(
     status: int,
     codigo: str,
     titulo: str,
+    request: Request | None = None,
 ) -> JSONResponse:
-    identificador = f"req_{uuid4().hex}"
+    identificador = identificar_pedido(request)
 
     problema = Problema(
         type=f"urn:gqr:error:{codigo.lower().replace('_', '-')}",
@@ -52,6 +52,7 @@ async def tratar_erro_motor(
         exc.status,
         exc.codigo,
         exc.titulo,
+        request,
     )
 
 
@@ -67,6 +68,7 @@ async def tratar_erro_validacao(
         erro.status,
         erro.codigo,
         erro.titulo,
+        request,
     )
 
 
@@ -93,6 +95,7 @@ async def tratar_erro_http(
         exc.status_code,
         codigo,
         titulo,
+        request,
     )
 
     if exc.status_code == 405 and exc.headers and "Allow" in exc.headers:
@@ -109,6 +112,7 @@ async def tratar_erro_inesperado(
         500,
         "INTERNAL_ERROR",
         "Internal error",
+        request,
     )
 
 

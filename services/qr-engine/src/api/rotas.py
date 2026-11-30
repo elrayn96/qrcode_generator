@@ -1,10 +1,10 @@
 import json
-from uuid import uuid4
 
 from fastapi import APIRouter, Request, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from src.api.identificacao import identificar_pedido
 from src.core.excecoes import (
     ErroDadosInvalidos,
     ErroFormatoNaoSuportado,
@@ -93,7 +93,7 @@ async def renderizar_pedido(request: Request):
         media_type=resultado.media_type,
         headers={
             "Cache-Control": "no-store",
-            "X-Request-ID": f"req_{uuid4().hex}",
+            "X-Request-ID": identificar_pedido(request),
             "X-Content-Type-Options": "nosniff",
         },
     )

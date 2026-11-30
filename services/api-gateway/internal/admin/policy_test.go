@@ -3,6 +3,7 @@ package admin
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"sync"
 	"testing"
 	"time"
 )
@@ -46,4 +47,19 @@ func TestRestrictions(t *testing.T){
 func BenchmarkKeyPolicy(b *testing.B){
 	secret:="qr_sk_"+id(); hash:=sha256.Sum256([]byte(secret));a:=Application{ID:id(),Type:"backend",Enabled:true,Permissions:[]string{"generate"}};k:=Key{ApplicationID:a.ID,Kind:"private",Hash:hex.EncodeToString(hash[:])}
 	b.ReportAllocs();b.ResetTimer();for i:=0;i<b.N;i++{if !Authorized(k,a,secret,"generate","","","",""){b.Fatal("unexpected rejection")}}
+}
+
+func BenchmarkReservationPolicy(b *testing.B) {
+	now := time.Now()
+	var mu sync.Mutex
+	var usage Usage
+	b.ReportAllocs()
+	b.RunParallel(func(pb *testing.PB) { for pb.Next(){ mu.Lock(); if usage.Used>=60 {usage=Usage{}}; var ok bool;usage,_,ok=Admit(usage,now);mu.Unlock(); if !ok{b.Error("unexpected rejection")} } })
+}
+
+func TestConcurrentQuotaPolicy(t *testing.T){
+	now:=time.Now();usage:=CurrentUsage(Usage{},now);usage.Used=usage.Limit-1
+	var mu sync.Mutex;var wg sync.WaitGroup;results:=make(chan bool,5)
+	for i:=0;i<5;i++{wg.Add(1);go func(){defer wg.Done();mu.Lock();next,_,ok:=Admit(usage,now);if ok{usage=next};mu.Unlock();results<-ok}()};wg.Wait();close(results)
+	granted:=0;for ok:=range results{if ok{granted++}};if granted!=1{t.Fatalf("granted %d",granted)}
 }

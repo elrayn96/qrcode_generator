@@ -8,6 +8,7 @@ import (
 )
 
 var ErrUnauthorized = errors.New("unauthorized")
+var ErrUnavailable = errors.New("authentication unavailable")
 
 type Verifier interface {
 	Verify(context.Context, string) (string, error)
@@ -24,6 +25,9 @@ func Authenticate(r *http.Request, v Verifier) (string, error) {
 	}
 	if strings.HasPrefix(parts[1], "qr_pk_") || strings.HasPrefix(parts[1], "qr_sk_") { return "", ErrUnauthorized }
 	uid, err := v.Verify(r.Context(), parts[1])
+	if errors.Is(err, ErrUnavailable) || r.Context().Err() != nil {
+		return "", ErrUnavailable
+	}
 	if err != nil || uid == "" {
 		return "", ErrUnauthorized
 	}

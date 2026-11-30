@@ -22,9 +22,8 @@ A cobertura de glifos Unicode não é garantida. O SVG mantém o QR vectorial.
 `POST /internal/v1/render` recebe JSON UTF-8 até 1 MiB e devolve PNG ou SVG.
 O serviço usa o tratamento de erros existente e não guarda as imagens.
 O endpoint não tem autenticação própria: manter em loopback/rede privada.
-Timeouts, quotas e controlo de concorrência dedicado ficam para integração.
+O Gateway da fase 5 implementa timeout, quotas e controlo de concorrência; o motor não possui autenticação independente. A integração E2E desta revisão ainda deve ser validada.
 
 ## Evidência de aceitação
 
-Pendente: Ruff, Pytest, cobertura, CI, benchmark e descodificação manual.
-Não declarar a fase concluída antes de registar os resultados reais.
+Baseline histórica posterior comunicada pelo proprietário: 1.026 testes Python aprovados em 19,74 s, cinco avisos. A optimização anterior registou 903 testes, 97,45% de cobertura e dez leituras manuais. Os resultados são históricos; repetir Ruff, Pytest e E2E após as alterações de correlação da fase 5. Não declarar novos resultados sem execução.

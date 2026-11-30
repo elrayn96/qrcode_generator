@@ -1,6 +1,6 @@
 # Sistema de design - conceito B
 
-Identidade moderna e expressiva, violeta/índigo, superfícies suaves e cantos arredondados. Valores iniciais propostos, não paleta final aprovada.
+Identidade moderna e expressiva, violeta/índigo, superfícies suaves e cantos arredondados. Documento de design planeado para as interfaces Web/Portal/Android; valores propostos, sem componentes UI implementados.
 
 | Token | Claro | Escuro |
 |---|---|---|

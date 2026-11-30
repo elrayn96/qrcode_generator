@@ -35,6 +35,10 @@ type Authorizer interface {
 	Reserve(context.Context, string, string, string, string, string, string) (int, time.Duration)
 }
 
+type trackedAuthorizer interface {
+	ReserveTracked(context.Context,string,string,string,string,string,string) (int,time.Duration,func(context.Context,bool) error)
+}
+
 func NewRouter() http.Handler {
 	return New(config.Config{QREngineURL: "http://127.0.0.1:8001", WorkerCount: 2, QueueCapacity: 8, RequestTimeout: 15 * time.Second})
 }
@@ -42,6 +46,10 @@ func New(cfg config.Config) http.Handler {
 	return NewAuthorized(cfg,nil)
 }
 func NewAuthorized(cfg config.Config, authorizer Authorizer) http.Handler {
+	h, _ := NewManaged(cfg, authorizer)
+	return h
+}
+func NewManaged(cfg config.Config, authorizer Authorizer) (http.Handler, func()) {
 	g := &gateway{cfg: cfg, engine: qrengine.New(cfg.QREngineURL), slots: make(chan struct{}, cfg.WorkerCount), admission: make(chan struct{}, cfg.WorkerCount+cfg.QueueCapacity), counts: make(map[string]bucket), authorizer: authorizer}
 	m := http.NewServeMux()
 	m.HandleFunc("GET /healthz", health)
@@ -52,13 +60,17 @@ func NewAuthorized(cfg config.Config, authorizer Authorizer) http.Handler {
 		id := requestID()
 		select { case g.admission<-struct{}{}: defer func(){<-g.admission}(); default: problem(w,503,"queue_full",id);return }
 		ctx,cancel:=context.WithTimeout(r.Context(),cfg.RequestTimeout);defer cancel()
-		if !g.credentials(w,r,id) || !g.authorize(ctx,w,r,id,"templates") { return }
+		if !g.credentials(w,r,id) { return }
+		ok, finish := g.authorize(ctx,w,r,id,"templates")
+		if !ok { return }
+		success:=false;defer func(){recordOutcome(ctx,finish,success,id)}()
 		w.Header().Set("X-Request-ID",id)
 		w.Header().Set("Cache-Control","no-store")
 		w.Header().Set("Content-Type", "application/json")
-		io.WriteString(w, `[{"id":"classic","name":"Clássico","style":{"modules":{"shape":"square","color":"#000000"},"background":{"color":"#FFFFFF"}}},{"id":"rounded","name":"Arredondado","style":{"modules":{"shape":"rounded","color":"#183A59"},"background":{"color":"#FFFFFF"}}}]`)
+		_,err:=io.WriteString(w, `[{"id":"classic","name":"Clássico","style":{"modules":{"shape":"square","color":"#000000"},"background":{"color":"#FFFFFF"}}},{"id":"rounded","name":"Arredondado","style":{"modules":{"shape":"rounded","color":"#183A59"},"background":{"color":"#FFFFFF"}}}]`)
+		success=err==nil && ctx.Err()==nil
 	})
-	return m
+	return m, g.engine.Close
 }
 func health(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -113,11 +125,20 @@ func (g *gateway) credentials(w http.ResponseWriter,r *http.Request,id string) b
 	if len(keys)==1 {if _,err:=hex.DecodeString(keys[0][6:]);err!=nil{problem(w,401,"invalid_credentials",id);return false}}
 	if !g.allow(r.RemoteAddr) {problem(w,429,"rate_limit",id);return false};return true
 }
-func (g *gateway) authorize(ctx context.Context,w http.ResponseWriter,r *http.Request,id,permission string) bool {
-	key:=r.Header.Get("X-API-Key");if key==""{return true}
-	status,retry:=g.authorizer.Reserve(ctx,key,permission,r.Header.Get("Origin"),r.RemoteAddr,r.Header.Get("X-Android-Package"),r.Header.Get("X-Android-Certificate"))
-	if status==200{return true};if retry>0{w.Header().Set("Retry-After",strconv.FormatInt(int64((retry+time.Second-1)/time.Second),10))}
-	code:="invalid_credentials";switch status{case 403:code="forbidden";case 429:code="quota_exceeded";case 503:code="storage_unavailable"};problem(w,status,code,id);return false
+func (g *gateway) authorize(ctx context.Context,w http.ResponseWriter,r *http.Request,id,permission string) (bool,func(context.Context,bool)error) {
+	key:=r.Header.Get("X-API-Key");if key==""{return true,nil}
+	var status int;var retry time.Duration;var finish func(context.Context,bool)error
+	if tracked,ok:=g.authorizer.(trackedAuthorizer);ok {
+		status,retry,finish=tracked.ReserveTracked(ctx,key,permission,r.Header.Get("Origin"),r.RemoteAddr,r.Header.Get("X-Android-Package"),r.Header.Get("X-Android-Certificate"))
+	}else{status,retry=g.authorizer.Reserve(ctx,key,permission,r.Header.Get("Origin"),r.RemoteAddr,r.Header.Get("X-Android-Package"),r.Header.Get("X-Android-Certificate"))}
+	if status==200{return true,finish};if retry>0{w.Header().Set("Retry-After",strconv.FormatInt(int64((retry+time.Second-1)/time.Second),10))}
+	code:="invalid_credentials";switch status{case 403:code="forbidden";case 429:code="quota_exceeded";case 503:code="storage_unavailable"};problem(w,status,code,id);return false,nil
+}
+
+func recordOutcome(ctx context.Context, finish func(context.Context,bool)error, success bool,id string) {
+	if finish==nil{return}
+	ctx,cancel:=context.WithTimeout(context.WithoutCancel(ctx),2*time.Second);defer cancel()
+	if finish(ctx,success)!=nil{slog.Warn("usage outcome unavailable","request_id",id)}
 }
 func (g *gateway) render(w http.ResponseWriter, r *http.Request) {
 	id := requestID()
@@ -159,7 +180,8 @@ func (g *gateway) render(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), g.cfg.RequestTimeout)
 	defer cancel()
 	permission:="generate";if strings.HasSuffix(r.URL.Path,"/preview"){permission="preview"}
-	if !g.authorize(ctx,w,r,id,permission){return}
+	ok,finish:=g.authorize(ctx,w,r,id,permission);if !ok{return}
+	success:=false;defer func(){recordOutcome(ctx,finish,success,id)}()
 	select {
 	case g.slots <- struct{}{}:
 		defer func() { <-g.slots }()
@@ -167,7 +189,7 @@ func (g *gateway) render(w http.ResponseWriter, r *http.Request) {
 		problem(w, 504, "timeout", id)
 		return
 	}
-	data, media, status := g.engine.Render(ctx, canonical)
+	data, media, status := g.engine.RenderWithID(ctx, canonical, id)
 	if status != 200 {
 		problem(w, status, "render_failed", id)
 		return
@@ -176,5 +198,5 @@ func (g *gateway) render(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Request-ID", id)
-	w.Write(data)
+	_,err=w.Write(data);success=err==nil && ctx.Err()==nil
 }

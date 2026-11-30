@@ -2,9 +2,9 @@
 
 ## Componentes
 
-- Website e portal: HTML/CSS/JS puro, ES Modules, recursos locais.
-- Android: Kotlin, Jetpack Compose, Material 3.
-- Gateway Go: net/http, validação, autorização, filas, quotas, cache, encaminhamento.
+- Website e portal (planeados): HTML/CSS/JS puro, ES Modules, recursos locais.
+- Android (planeado): Kotlin, Jetpack Compose, Material 3.
+- Gateway Go (implementado): net/http, validação, autorização, admissão e execução limitadas, quotas e encaminhamento; cache genérica separada, não utilizada para credenciais ou imagens.
 - Motor Python: FastAPI, Uvicorn, Segno, Pillow; SVG com biblioteca padrão.
 - Firebase Authentication e Firestore: identidade e metadados de aplicações.
 
@@ -22,12 +22,12 @@ flowchart TD
 
 ## Limites e execução
 
-Go é a única entrada da API. Python escuta em loopback no ambiente local; acesso interno autenticado quando separados por rede. Em produção futura, HTTPS e isolamento de rede obrigatórios. Android físico usa endereço LAN configurável, não localhost; HTTP de desenvolvimento apenas em configuração debug. Website e portal podem ser servidos pelo Go localmente. Firebase remoto requer Internet; adaptadores simulados permitem testes locais.
+O Gateway é a entrada destinada aos consumidores. Python escuta em loopback por omissão; o endpoint interno não tem autenticação própria, pelo que isolamento de rede é obrigatório. HTTPS e autenticação interna são requisitos de um deployment futuro entre redes. Android físico e website/portal ainda são planeados. Firebase remoto requer Internet; interfaces simuladas permitem testes unitários locais.
 
-## Organização proposta
+## Organização actual
 
-apps/{web,developer-portal,android}; services/{api-gateway,qr-engine}; packages/{design-tokens,api-contracts}; firebase/; docs/; tests/{integration,e2e,performance}; .github/workflows/. Confirmar estrutura existente antes de criar pastas. Sem Docker nesta fase.
+`apps/`, `packages/design-tokens`, `packages/web-components` e `tests/` partilhados são reservas estruturais. A implementação encontra-se em `services/api-gateway`, `services/qr-engine`, `packages/api-contracts`, `firebase`, `docs` e `.github/workflows`. Sem Docker nesta fase.
 
 ## Fluxo de geração
 
-Validar credencial e corpo, reservar quota, admitir trabalho na fila, gerar matriz Segno, renderizar com Pillow ou SVG, validar leitura, devolver ficheiro. Cancelamento propaga pelo contexto HTTP; trabalho CPU já iniciado pode continuar até terminar, devendo permanecer contabilizado na capacidade do motor.
+Validar formato de credencial e limite IP, admitir capacidade, validar corpo e canonicalizar, reservar quota e verificar autorização (se autenticado), adquirir slot de execução, renderizar no motor e devolver binário. A descodificação independente não é uma etapa da API. O contexto cancela o pedido HTTP; trabalho CPU já iniciado no Python pode continuar até terminar.
