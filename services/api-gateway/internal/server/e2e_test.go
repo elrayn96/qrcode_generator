@@ -30,9 +30,9 @@ func payload(t testing.TB, format string, size int, enhanced bool) []byte {
 	t.Helper()
 	style := map[string]any{}
 	if enhanced {
-		img := image.NewRGBA(image.Rect(0, 0, 48, 48))
-		for y := 0; y < 48; y++ {
-			for x := 0; x < 48; x++ {
+		img := image.NewRGBA(image.Rect(0, 0, 80, 40))
+		for y := 0; y < 40; y++ {
+			for x := 0; x < 80; x++ {
 				img.Set(x, y, color.RGBA{R: 24, G: 58, B: 89, A: 255})
 			}
 		}
@@ -40,10 +40,10 @@ func payload(t testing.TB, format string, size int, enhanced bool) []byte {
 		if err := png.Encode(&buf, img); err != nil {
 			t.Fatal("synthetic logo failed")
 		}
-		style["logo"] = map[string]any{"mediaType": "image/png", "base64": base64.StdEncoding.EncodeToString(buf.Bytes()), "scale": 0.15, "padding": 2}
+		style["logo"] = map[string]any{"mediaType": "image/png", "base64": base64.StdEncoding.EncodeToString(buf.Bytes()), "scale": 0.1, "padding": 1}
 		style["frame"] = map[string]any{"label": "Leia o QR", "position": "bottom"}
 	}
-	data, err := json.Marshal(map[string]any{"type": "text", "data": map[string]string{"text": "GQR benchmark"}, "output": map[string]any{"format": format, "size": size}, "options": map[string]string{"errorCorrection": "H"}, "style": style})
+	data, err := json.Marshal(map[string]any{"type": "text", "data": map[string]string{"text": "ntizoconnect"}, "output": map[string]any{"format": format, "size": size}, "options": map[string]string{"errorCorrection": "H"}, "style": style})
 	if err != nil {
 		t.Fatal("payload failed")
 	}
@@ -63,7 +63,7 @@ func TestLocalMotor(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.ServeHTTP(w, r)
 		if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("X-Request-ID") == "" {
-			t.Fatalf("motor response %d", w.Code)
+			t.Fatalf("motor response %d (format=%s path=%s size=%d enhanced=%t)", w.Code, c.format, c.path, c.size, c.enhanced)
 		}
 		if c.format == "png" {
 			if _, err := png.Decode(bytes.NewReader(w.Body.Bytes())); err != nil {
