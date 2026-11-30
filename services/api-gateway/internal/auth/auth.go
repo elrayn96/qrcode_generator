@@ -22,6 +22,7 @@ func Authenticate(r *http.Request, v Verifier) (string, error) {
 	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) > 8192 {
 		return "", ErrUnauthorized
 	}
+	if strings.HasPrefix(parts[1], "qr_pk_") || strings.HasPrefix(parts[1], "qr_sk_") { return "", ErrUnauthorized }
 	uid, err := v.Verify(r.Context(), parts[1])
 	if err != nil || uid == "" {
 		return "", ErrUnauthorized

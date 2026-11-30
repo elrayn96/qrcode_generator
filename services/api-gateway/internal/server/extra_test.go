@@ -23,7 +23,7 @@ func TestRejections(t *testing.T) {
 		}
 		r := httptest.NewRequest(method, c.path, strings.NewReader(c.body))
 		r.Header.Set("Content-Type", "application/json")
-		r.Header.Set("X-API-Key", c.key)
+		if c.key != "" { r.Header.Set("X-API-Key", c.key) }
 		w := httptest.NewRecorder()
 		g.ServeHTTP(w, r)
 		if w.Code != c.status {
