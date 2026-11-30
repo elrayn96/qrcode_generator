@@ -371,6 +371,10 @@ paths:
       summary: Criar projecto
       security: *id002
       responses:
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '201':
           description: Sucesso
           content:
@@ -536,6 +540,10 @@ paths:
       summary: Actualizar recurso próprio
       security: *id002
       responses:
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '200':
           description: Sucesso
           content:
@@ -769,6 +777,10 @@ paths:
       summary: Actualizar recurso próprio
       security: *id002
       responses:
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '200':
           description: Sucesso
           content:
@@ -1005,6 +1017,10 @@ paths:
       summary: Registar aplicação
       security: *id002
       responses:
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '201':
           description: Sucesso
           content:
@@ -1170,6 +1186,10 @@ paths:
       summary: Criar chave; segredo devolvido uma vez
       security: *id002
       responses:
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '201':
           description: Sucesso
           content:
@@ -1405,6 +1425,19 @@ paths:
       required: true
       schema: *id003
 components:
+  responses:
+    PayloadTooLarge:
+      description: Corpo excede o limite administrativo
+      content:
+        application/problem+json:
+          schema:
+            $ref: schemas/erro.yaml#/$defs/Problem
+    UnsupportedMediaType:
+      description: Content-Type não suportado
+      content:
+        application/problem+json:
+          schema:
+            $ref: schemas/erro.yaml#/$defs/Problem
   securitySchemes:
     ApiKey:
       type: apiKey

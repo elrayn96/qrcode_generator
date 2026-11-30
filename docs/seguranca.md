@@ -16,4 +16,6 @@ Atestação futura, não garantia do MVP. Chaves públicas nunca autorizam admin
 
 ## Protecções
 
+O Gateway limita os pedidos administrativos a 16 KiB e os públicos a 1 MiB, rejeita membros JSON repetidos, nulos e profundidade excessiva, e valida o contrato de conteúdo público antes da reserva. O motor mantém validação estrita de personalização e imagens. A falha do SDK na verificação de identidade deve resultar em 503, e uma identidade/credencial inválida em 401. Restrições Android declaradas não são atestação. A verificação completa TS01–TS10 permanece uma condição de conclusão.
+
 Limitar corpo, dimensões e pixels de logótipos; rejeitar ficheiros inválidos e SVG enviado pelo utilizador no MVP; não descarregar URLs fornecidos (evita SSRF). Escapar entradas em SVG/HTML. Não incluir conteúdos, tokens ou segredos em logs. HTTPS obrigatório fora de ambiente local isolado. Configuração sensível por variáveis de ambiente, nunca no Git. Mensagens de erro não revelam detalhes internos. Limitar pedidos anónimos mesmo que o identificador público seja copiado.

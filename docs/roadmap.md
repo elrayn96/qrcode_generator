@@ -33,7 +33,7 @@
 | 4.10 | Molduras e legendas | Pendente |
 | 4.11 | Endpoint interno | Pendente |
 | 4.12 | Validação integral | Pendente |
-| 5 | API Gateway | Pendente |
+| 5 | API Gateway | Implementação em revisão; validação de compilação, integração e segurança pendente |
 
 ## Referência de validação
 

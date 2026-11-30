@@ -13,5 +13,7 @@
 | ADR-09 | QR estático, histórico local | Sem redireccionamento ou persistência de conteúdos |
 | ADR-10 | Conceito B, temas e i18n | Identidade e acessibilidade |
 | ADR-11 | GitHub Actions, Docker adiado, alojamento opcional | Portefólio e recursos limitados |
+| ADR-12 | Firestore por recurso, índice de hash e reserva transaccional | Limitar documentos e leituras; revogação consultada no estado persistente |
+| ADR-13 | Sem cache de autorização ou conteúdo QR | Revogação efectiva e privacidade; cache genérica permanece independente |
 
 Para alterações futuras: registar contexto, alternativas, decisão, consequências, estado e data. Detalhes de parâmetros, bibliotecas de teste e contratos permanecem propostas até revisão.

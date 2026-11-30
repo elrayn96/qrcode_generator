@@ -5,3 +5,10 @@
 - `git diff --no-index --check` sem diagnósticos; repetido após actualizações.
 - Python/PyYAML: seis YAML analisados, 206 referências locais resolvidas. Dois templates validados com JSON Schema Draft 2020-12. Não equivale a lint OpenAPI completo.
 - Sem credenciais reais, nem acesso remoto a Firebase.
+
+## Retoma
+
+- 6 YAML, 218 referências locais resolvidas e 2 templates válidos (PyYAML/jsonschema).
+- 4 casos de identificação de pedidos testados directamente em Python 3.12 com Starlette instalado: ID válido, ausente, inválido e repetido. Não é a suite oficial.
+- Python 3.12 não suporta a sintaxe múltipla de excepções da baseline Python 3.15; Segno e pytest ausentes. Versões do projecto preservadas.
+- Sem execução Go, gofmt, vet, build, race, cobertura, benchmarks, E2E ou Firebase. Não criar ficheiros de cobertura fictícios.

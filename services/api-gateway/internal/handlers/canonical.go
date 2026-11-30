@@ -8,10 +8,13 @@ import (
 	"net/url"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/elrayn96/qrcode_generator/services/api-gateway/internal/validation"
 )
 
 func Canonical(body []byte, preview bool) ([]byte, error) {
 	bad := errors.New("invalid request")
+	if validation.StrictJSON(body) != nil { return nil, bad }
 	var m map[string]json.RawMessage
 	if json.Unmarshal(body, &m) != nil || m == nil {
 		return nil, bad
@@ -137,6 +140,7 @@ func Canonical(body []byte, preview bool) ([]byte, error) {
 			if json.Unmarshal(raw, &obj) != nil || obj == nil {
 				return nil, bad
 			}
+			if !validOptions(k, obj) { return nil, bad }
 		}
 	}
 	if preview {
@@ -157,4 +161,33 @@ func Canonical(body []byte, preview bool) ([]byte, error) {
 		m["output"], _ = json.Marshal(o)
 	}
 	return json.Marshal(m)
+}
+
+func validOptions(kind string, obj map[string]json.RawMessage) bool {
+	for field, raw := range obj {
+		switch kind {
+		case "output":
+			switch field {
+			case "format":
+				var v string
+				if json.Unmarshal(raw, &v) != nil || (v != "png" && v != "svg") { return false }
+			case "size", "margin":
+				var v int
+				if json.Unmarshal(raw, &v) != nil { return false }
+				if field == "size" && (v < 128 || v > 2048) || field == "margin" && (v < 4 || v > 32) { return false }
+			default: return false
+			}
+		case "options":
+			var v string
+			if field != "errorCorrection" || json.Unmarshal(raw,&v) != nil || (v!="L" && v!="M" && v!="Q" && v!="H") { return false }
+		case "style":
+			var nested map[string]json.RawMessage
+			if json.Unmarshal(raw, &nested) != nil || nested == nil { return false }
+			switch field {
+			case "modules", "eyes", "background", "logo", "frame":
+			default: return false
+			}
+		}
+	}
+	return true
 }

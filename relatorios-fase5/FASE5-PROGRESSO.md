@@ -5,3 +5,12 @@
 - Rate limit adicional por aplicação na transacção, testes públicos e administrativos alargados.
 - Próximas tarefas: formatar/compilar, corrigir incompatibilidades SDK, testar suites completas e optimizar consultas; migração, E2E, benchmarks e documentação final.
 - Fase não concluída; nenhum commit, push, deployment ou operação remota.
+
+## Retoma após checkpoint 077423d
+
+- Consultas Firestore selectivas por recurso; preservação do limite proprietário.
+- Classificação de erros de autenticação, metadados e quota configurável; resultado de reservas contabilizado em melhor esforço.
+- Validação JSON estrita, limites de output, correlação de IDs Go–Python e transporte privado sem proxies de ambiente.
+- Scripts E2E e benchmarks locais; casos adicionais de política, concorrência, integração Firebase e motor.
+- Verificação estática executada: seis YAML, 218 referências, dois templates; quatro casos de identificação Python; diff sem whitespace incorrecto.
+- Go/gofmt, pytest, Ruff e PowerShell continuam indisponíveis. A fase não pode ser encerrada sem validação Windows/Firebase e correcção de eventuais regressões.

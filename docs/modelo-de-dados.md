@@ -14,7 +14,9 @@ IDs gerados pelo servidor; datas UTC; referências validadas. Projectos pertence
 
 ## Persistência proposta nesta revisão da fase 5
 
-`gateway_owners_v2/{sha256(uid)}` identifica o proprietário e serializa alterações administrativas. As subcolecções `projects`, `applications`, `keys` e `usage` armazenam documentos individuais. `gateway_key_index/{sha256(chave)}` aponta para o proprietário e ID da chave, sem segredo em texto. A reserva lê o índice, chave, aplicação e quota numa transacção; alterações administrativas modificam apenas documentos alterados. Os limites são 100 projectos, 100 aplicações e 200 chaves por proprietário. Consultas administrativas ainda carregam os mapas completos dentro destes limites: monitorizar custos Spark e optimizar consultas por recurso antes de aumentar limites.
+`gateway_owners_v2/{sha256(uid)}` identifica o proprietário e serializa alterações administrativas. As subcolecções `projects`, `applications`, `keys` e `usage` armazenam documentos individuais. `gateway_key_index/{sha256(chave)}` aponta para o proprietário e ID da chave, sem segredo em texto. A reserva lê o índice, chave, aplicação e quota numa transacção; alterações administrativas modificam apenas documentos alterados. Os limites são 100 projectos, 100 aplicações e 200 chaves por proprietário. Consultas administrativas individuais lêem directamente o documento; listagens e eliminações de descendentes usam igualdade em `ProjectID` ou `ApplicationID` com limites. Criações consultam a colecção relevante para impor o limite global. Não são necessários índices compostos para estas consultas; manter os índices automáticos de campo único. Medir o consumo real no Spark antes de aumentar limites.
+
+Metadados privados incluem datas UTC de criação/actualização, revisão da aplicação e instante de revogação. `usage` guarda `Used`, `Limit`, `ResetAt`, tokens e reposição, além de contadores `Completed` e `Failed`. A resposta pública preserva o schema `Usage` (`used`, `limit`, `resetAt`).
 
 ### Migração (não executada)
 

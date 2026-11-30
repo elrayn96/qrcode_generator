@@ -1,3 +1,5 @@
 # Observabilidade
 
 Logs estruturados com requestId, rota, duração, status, tamanho e identificador não secreto da aplicação. Sem corpo, query sensível, tokens, IP bruto em logs de rotina ou imagens. Métricas: pedidos, erros, latência p50/p95, fila, workers ocupados, cache hits, quotas e rejeições. Health check distingue processo activo de dependências prontas; detalhes internos não públicos. Retenção local limitada e configurável; sem plataforma externa obrigatória. Usar métricas para ajustar capacidade, não números arbitrários.
+
+Na revisão da fase 5, a renderização regista ID e duração; o ID aleatório gerado pelo Gateway acompanha o pedido interno e a resposta do motor. Não são propagados IDs arbitrários fornecidos pelo consumidor externo. A quota persistente e os resultados são contados por aplicação e período UTC; o registo de resultado é de melhor esforço, não altera a reserva. Exportação de métricas e percentis contínuos permanece trabalho de observabilidade posterior; benchmarks locais medem latência sem utilizar Firestore real.

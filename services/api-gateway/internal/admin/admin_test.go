@@ -38,7 +38,7 @@ func TestAdmin(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		if w.Code != want {
-			t.Fatalf("%s %s: %d != %d: %s", method, path, w.Code, want, w.Body.String())
+			t.Fatalf("%s: %d != %d", method, w.Code, want)
 		}
 		return w
 	}
@@ -50,6 +50,8 @@ func TestAdmin(t *testing.T) {
 	call("GET", "/v1/projects", "", "alice", 200)
 	call("GET", path, "", "alice", 200)
 	call("POST", "/v1/projects", `{"name":"P","unexpected":true}`, "alice", 422)
+	call("POST", "/v1/projects", `{"name":"P","name":"Q"}`, "alice", 422)
+	call("POST", "/v1/projects", `{"name":"P"}`, "qr_pk_test", 401)
 	call("GET", path, "", "bob", 404)
 	call("PATCH", path, `{"name":"P2"}`, "alice", 200)
 	w = call("POST", path+"/applications", `{"name":"A","type":"backend","permissions":["generate"]}`, "alice", 201)
@@ -61,11 +63,14 @@ func TestAdmin(t *testing.T) {
 	call("PATCH", ap, `{"enabled":false}`, "alice", 200)
 	call("PATCH", ap, `{"enabled":true}`, "alice", 200)
 	call("GET", ap+"/usage", "", "alice", 200)
+	call("PATCH", ap, `{"name":""}`, "alice", 422)
+	call("PATCH", ap, `{"restrictions":{"origins":["https://example.com"]}}`, "alice", 422)
+	call("PATCH", ap, `{"restrictions":{"ips":["192.0.2.1"]}}`, "alice", 200)
 	w = call("POST", ap+"/keys", `{"name":"K"}`, "alice", 201)
 	var k map[string]string
 	json.Unmarshal(w.Body.Bytes(), &k)
 	if !strings.HasPrefix(k["key"], "qr_sk_") {
-		t.Fatal(k)
+		t.Fatal("incorrect key kind")
 	}
 	w = call("GET", ap+"/keys", "", "alice", 200)
 	if strings.Contains(w.Body.String(), k["key"]) {

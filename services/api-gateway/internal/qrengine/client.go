@@ -15,8 +15,13 @@ type Client struct {
 }
 
 func New(base string) *Client {
-	return &Client{strings.TrimRight(base, "/"), &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil // The private motor must not receive QR data through environment proxies.
+	transport.MaxIdleConnsPerHost = 16
+	return &Client{strings.TrimRight(base, "/"), &http.Client{Transport:transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
+
+func (c *Client) Close() { c.http.CloseIdleConnections() }
 func (c *Client) Ready(ctx context.Context) bool {
 	r, e := http.NewRequestWithContext(ctx, "GET", c.base+"/readyz", nil)
 	if e != nil {
@@ -30,11 +35,15 @@ func (c *Client) Ready(ctx context.Context) bool {
 	return s.StatusCode == 200
 }
 func (c *Client) Render(ctx context.Context, b []byte) ([]byte, string, int) {
+	return c.RenderWithID(ctx,b,"")
+}
+func (c *Client) RenderWithID(ctx context.Context, b []byte, id string) ([]byte, string, int) {
 	r, e := http.NewRequestWithContext(ctx, "POST", c.base+"/internal/v1/render", bytes.NewReader(b))
 	if e != nil {
 		return nil, "", 500
 	}
 	r.Header.Set("Content-Type", "application/json")
+	if id != "" { r.Header.Set("X-Request-ID", id) }
 	s, e := c.http.Do(r)
 	if e != nil {
 		if ctx.Err() != nil {

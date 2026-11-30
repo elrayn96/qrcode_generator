@@ -19,6 +19,7 @@ func clearEnvironment(t *testing.T) {
 		"QUEUE_CAPACITY",
 		"REQUEST_TIMEOUT_SECONDS",
 		"CACHE_TTL_SECONDS",
+		"DAILY_QUOTA",
 		"FIREBASE_PROJECT_ID",
 		"GOOGLE_APPLICATION_CREDENTIALS",
 	}
@@ -46,6 +47,7 @@ func TestLoadDefaults(t *testing.T) {
 		QueueCapacity:  8,
 		RequestTimeout: 15 * time.Second,
 		CacheTTL:       60 * time.Second,
+		DailyQuota:     100,
 	}
 
 	if cfg != expected {
@@ -70,6 +72,7 @@ func TestLoadCustomEnvironment(t *testing.T) {
 		"QUEUE_CAPACITY":                 "32",
 		"REQUEST_TIMEOUT_SECONDS":        "30",
 		"CACHE_TTL_SECONDS":              "120",
+		"DAILY_QUOTA":                    "250",
 		"FIREBASE_PROJECT_ID":            "gqr-test",
 		"GOOGLE_APPLICATION_CREDENTIALS": "credentials.json",
 	}
@@ -93,6 +96,7 @@ func TestLoadCustomEnvironment(t *testing.T) {
 		QueueCapacity:     32,
 		RequestTimeout:    30 * time.Second,
 		CacheTTL:          120 * time.Second,
+		DailyQuota:        250,
 		FirebaseProjectID: "gqr-test",
 		GoogleCredentials: "credentials.json",
 	}
@@ -193,6 +197,7 @@ func TestValidateInvalidConfig(t *testing.T) {
 		{"porta", "API_PORT", func(c *Config) { c.Port = 0 }},
 		{"workers", "WORKER_COUNT", func(c *Config) { c.WorkerCount = 0 }},
 		{"fila", "QUEUE_CAPACITY", func(c *Config) { c.QueueCapacity = 0 }},
+		{"quota", "DAILY_QUOTA", func(c *Config) { c.DailyQuota = 0 }},
 		{"timeout", "REQUEST_TIMEOUT_SECONDS", func(c *Config) { c.RequestTimeout = 0 }},
 		{"cache", "CACHE_TTL_SECONDS", func(c *Config) { c.CacheTTL = -time.Second }},
 	}

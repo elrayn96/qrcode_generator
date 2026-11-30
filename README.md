@@ -76,7 +76,7 @@ HTTPS será obrigatório fora do ambiente local isolado. Serão aplicados limite
 
 ## Concorrência e gestão de recursos
 
-Go gere pedidos simultâneos com goroutines, channels, worker pool limitado, cancelamento por context e encerramento controlado. A fila limitada evita saturação do motor Python. A cache em memória terá capacidade limitada, TTL e invalidação na alteração ou revogação de credenciais. Actualmente existe um limite de 60 pedidos por minuto por IP, em janela fixa. Token Bucket e quotas diárias persistentes continuam pendentes. A cache limitada existe como componente independente, sem integração na renderização.
+Go gere pedidos simultâneos com goroutines, channels, semáforos de execução e admissão limitados, cancelamento por context e encerramento controlado. A fila limitada evita saturação do motor Python. O limite por IP e por aplicação utiliza Token Bucket; as quotas diárias são reservadas no Firestore. A biblioteca de cache limitada existe como componente independente, deliberadamente não utilizada para conteúdos QR ou credenciais. A revisão está sujeita à validação final.
 
 Parâmetros iniciais propostos: 2 workers, fila de 8 pedidos, timeout total de 15 segundos e TTL de 60 segundos. São valores configuráveis, sujeitos a testes de carga. A arquitectura inicial assume uma instância do gateway; fila cheia retorna 503 e limites de utilização retornam 429.
 
@@ -200,7 +200,16 @@ SDKs declarados: Firebase Admin v4.23.0, Firestore v1.29.2 e Google API v0.311.0
 
 O proprietário autentica operações administrativas através de `Authorization: Bearer` com um Firebase ID Token. As aplicações web, Android e backend têm permissões distintas (`generate`, `preview`, `templates`). As chaves públicas `qr_pk_` e privadas `qr_sk_` são geradas no servidor; apenas a criação devolve o segredo completo. As restrições web usam origens exactas; Android usa identificadores declarados, não atestação; backend pode restringir IPs. O endereço utilizado é o da ligação, sem confiar em cabeçalhos de encaminhamento.
 
-A quota inicial é de 100 operações por aplicação por dia UTC. Pedidos inválidos e rejeições anteriores à admissão não consomem quota; pedidos reservados consomem-na mesmo em caso de falha ou cancelamento. O limite por IP utiliza token bucket (60 tokens, reposição de um por segundo). Não existe cache de credenciais nem de imagens; a revogação é consultada no Firestore.
+A quota inicial é de 100 operações por aplicação por dia UTC, configurável por `DAILY_QUOTA`. Pedidos rejeitados antes da reserva não consomem quota; reservas confirmadas consomem-na mesmo em caso de rejeição do motor, falha ou cancelamento. Os limites por IP e por aplicação utilizam token bucket (60 tokens, reposição de um por segundo). Não existe cache de credenciais nem de imagens; a revogação é consultada no Firestore.
+
+Validação local e cobertura, a partir da raiz:
+
+```powershell
+.\services\api-gateway\scripts\Validate-Fase5.ps1 -Format -Benchmarks -Contracts
+.\services\api-gateway\scripts\Test-EndToEnd.ps1 -Benchmarks -OpenImages
+```
+
+O segundo script inicia serviços locais isolados, confirma respostas PNG/SVG e preview, gera exemplos personalizados e guarda medições. Firebase real exige `-Firebase` e uma identidade de teste autorizada. Consultar [LEIA-ME](LEIA-ME-fase5.md) para requisitos e limites; não interpretar a baseline histórica como resultados desta revisão.
 
 Documentação detalhada: [modelo de dados](docs/modelo-de-dados.md), [concorrência](docs/concorrencia.md), [segurança](docs/seguranca.md) e [contratos](packages/api-contracts/README.md).
 
@@ -242,6 +251,7 @@ Invoke-WebRequest http://127.0.0.1:8080/v1/qr/generate -Method Post -ContentType
 | WORKER_COUNT | 2 |
 | QUEUE_CAPACITY | 8 |
 | REQUEST_TIMEOUT_SECONDS | 15 |
+| DAILY_QUOTA | 100 operações/dia UTC |
 | CACHE_TTL_SECONDS | 60 |
 
 ### Resultados históricos de qualidade

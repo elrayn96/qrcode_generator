@@ -1,4 +1,4 @@
-param([switch] $Firebase, [switch] $Benchmarks, [switch] $Format)
+param([switch] $Firebase, [switch] $Benchmarks, [switch] $Format, [switch] $Contracts)
 $ErrorActionPreference = 'Stop'
 $gateway = Split-Path -Parent $PSScriptRoot
 $root = (Resolve-Path (Join-Path $gateway '../..')).Path
@@ -32,6 +32,11 @@ try {
         finally { $env:GQR_FIREBASE_INTEGRATION=$previous }
     }
     if ($Benchmarks) { Invoke-Checked go @('test','./...','-run','^$','-bench','.','-benchmem','-count=5') }
+    if ($Contracts) {
+        Set-Location $root
+        Get-Command npx -ErrorAction Stop | Out-Null
+        Invoke-Checked npx @('--no-install','@redocly/cli','lint')
+    }
     Set-Location (Join-Path $root 'services/qr-engine')
     Invoke-Checked python @('--version')
     Invoke-Checked python @('-m','ruff','check','.')
