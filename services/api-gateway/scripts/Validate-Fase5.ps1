@@ -1,4 +1,4 @@
-param([switch] $Firebase, [switch] $Benchmarks, [switch] $Format, [switch] $Contracts)
+param([switch] $Firebase, [switch] $Benchmarks, [switch] $Format, [switch] $Contracts, [switch] $DeferRace)
 $ErrorActionPreference = 'Stop'
 $gateway = Split-Path -Parent $PSScriptRoot
 $root = (Resolve-Path (Join-Path $gateway '../..')).Path
@@ -18,7 +18,11 @@ try {
     $unformatted = & gofmt -l @files
     if ($LASTEXITCODE -ne 0 -or $unformatted) { throw 'Formatação Go pendente; utilizar -Format e rever diff' }
     Invoke-Checked go @('test','./...','-count=1')
-    Invoke-Checked go @('test','./...','-race','-count=1')
+    if ($DeferRace) {
+        Write-Warning 'Race detector ADIADO (não executado); validação parcial. Executar posteriormente com CGO e compilador C compatível ou no CI.'
+    } else {
+        Invoke-Checked go @('test','./...','-race','-count=1')
+    }
     Invoke-Checked go @('test','./...','-coverprofile=coverage.out')
     & go tool cover -func=coverage.out | Set-Content -Encoding utf8 coverage.txt
     if ($LASTEXITCODE -ne 0) { throw 'Cobertura falhou' }
