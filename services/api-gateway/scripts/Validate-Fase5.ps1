@@ -32,10 +32,7 @@ try {
     Invoke-Checked go @('vet','./...')
     Invoke-Checked go @('build','./...')
     if ($Firebase) {
-        if (-not $env:FIREBASE_PROJECT_ID -or -not $env:GOOGLE_APPLICATION_CREDENTIALS -or -not (Test-Path -LiteralPath $env:GOOGLE_APPLICATION_CREDENTIALS)) { throw 'Configuração Firebase ausente' }
-        $previous = $env:GQR_FIREBASE_INTEGRATION
-        try { $env:GQR_FIREBASE_INTEGRATION='1'; Invoke-Checked go @('test','./internal/firebase','-run','Integration','-count=1') }
-        finally { $env:GQR_FIREBASE_INTEGRATION=$previous }
+        & (Join-Path $PSScriptRoot 'Test-Firebase.ps1')
     }
     if ($Benchmarks) { Invoke-Checked go @('test','./...','-run','^$','-bench','.','-benchmem','-count=5') }
     if ($Contracts) {
@@ -45,6 +42,7 @@ try {
     }
     Set-Location (Join-Path $root 'services/qr-engine')
     Invoke-Checked python @('--version')
+    if ($Format) { Invoke-Checked python @('-m','ruff','format','.') }
     Invoke-Checked python @('-m','ruff','check','.')
     Invoke-Checked python @('-m','ruff','format','--check','.')
     Invoke-Checked python @('-m','pytest')
