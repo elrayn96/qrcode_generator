@@ -81,7 +81,18 @@ try {
     Render 'png' 'png' @{}
     Render 'svg' 'svg' @{}
     Render 'preview' 'png' @{modules=@{shape='rounded';color='#183A59'}} $true
-    $logo = & $python -c 'import io,base64; from PIL import Image; b=io.BytesIO(); Image.new("RGB",(80,40),"#183A59").save(b,format="PNG"); print(base64.b64encode(b.getvalue()).decode())'
+    # Pass Python via stdin to preserve quoting on Windows PowerShell 5.1.
+    $logoSource = @'
+import base64
+import io
+
+from PIL import Image
+
+with io.BytesIO() as buffer:
+    Image.new('RGB', (80, 40), '#183A59').save(buffer, format='PNG')
+    print(base64.b64encode(buffer.getvalue()).decode('ascii'))
+'@
+    $logo = $logoSource | & $python -
     if ($LASTEXITCODE -ne 0) { throw 'Logótipo de teste não gerado' }
     Render 'logo' 'png' @{logo=@{mediaType='image/png';base64=$logo;scale=0.1;padding=1}}
     Render 'frame' 'svg' @{frame=@{label='Leia o QR';position='bottom'}}
