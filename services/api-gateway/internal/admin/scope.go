@@ -29,42 +29,67 @@ func scopeFor(method string, p []string) (Scope, bool) {
 			s.Projects.All = true
 			return s, true
 		}
-		if len(p) < 3 { return s, false }
+		if len(p) < 3 {
+			return s, false
+		}
 		s.Projects.ID = p[2]
 		if len(p) == 3 {
 			switch method {
-			case "GET", "PATCH": return s, true
-			case "DELETE": s.Applications.Parent = p[2]; return s, true
+			case "GET", "PATCH":
+				return s, true
+			case "DELETE":
+				s.Applications.Parent = p[2]
+				return s, true
 			}
 		}
 		if len(p) == 4 && p[3] == "applications" {
 			switch method {
-			case "GET": s.Applications.Parent = p[2]; return s, true
-			case "POST": s.Applications.All = true; return s, true
+			case "GET":
+				s.Applications.Parent = p[2]
+				return s, true
+			case "POST":
+				s.Applications.All = true
+				return s, true
 			}
 		}
 	case "applications":
-		if len(p) < 3 { return s, false }
+		if len(p) < 3 {
+			return s, false
+		}
 		s.Applications.ID = p[2]
 		if len(p) == 3 {
 			switch method {
-			case "GET", "PATCH": return s, true
-			case "DELETE": s.Keys.Parent = p[2]; s.Usage.ID = p[2]; return s, true
+			case "GET", "PATCH":
+				return s, true
+			case "DELETE":
+				s.Keys.Parent = p[2]
+				s.Usage.ID = p[2]
+				return s, true
 			}
 		}
 		if len(p) == 4 {
 			switch p[3] {
 			case "keys":
 				switch method {
-				case "GET": s.Keys.Parent = p[2]; return s, true
-				case "POST": s.Keys.All = true; return s, true
+				case "GET":
+					s.Keys.Parent = p[2]
+					return s, true
+				case "POST":
+					s.Keys.All = true
+					return s, true
 				}
 			case "usage":
-				if method == "GET" { s.Usage.ID = p[2]; return s, true }
+				if method == "GET" {
+					s.Usage.ID = p[2]
+					return s, true
+				}
 			}
 		}
 	case "keys":
-		if len(p) == 3 && method == "DELETE" { s.Keys.ID = p[2]; return s, true }
+		if len(p) == 3 && method == "DELETE" {
+			s.Keys.ID = p[2]
+			return s, true
+		}
 	}
 	return s, false
 }

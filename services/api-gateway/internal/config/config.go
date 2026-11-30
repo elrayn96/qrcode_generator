@@ -65,7 +65,9 @@ func Load() (Config, error) {
 	}
 	cfg.CacheTTL = time.Duration(cacheTTL) * time.Second
 	cfg.DailyQuota, err = envInt("DAILY_QUOTA", 100, 1, 10000)
-	if err != nil { return Config{}, err }
+	if err != nil {
+		return Config{}, err
+	}
 
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
@@ -139,7 +141,9 @@ func (c Config) Validate() error {
 	if c.CacheTTL < 0 || c.CacheTTL > 24*time.Hour {
 		return fmt.Errorf("CACHE_TTL_SECONDS fora do intervalo permitido")
 	}
-	if c.DailyQuota < 1 || c.DailyQuota > 10000 { return fmt.Errorf("DAILY_QUOTA fora do intervalo permitido") }
+	if c.DailyQuota < 1 || c.DailyQuota > 10000 {
+		return fmt.Errorf("DAILY_QUOTA fora do intervalo permitido")
+	}
 
 	return nil
 }

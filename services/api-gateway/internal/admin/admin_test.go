@@ -31,7 +31,9 @@ func TestAdmin(t *testing.T) {
 	h := Handler(m, verify{})
 	call := func(method, path, body, user string, want int) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		if body!="" {r.Header.Set("Content-Type","application/json")}
+		if body != "" {
+			r.Header.Set("Content-Type", "application/json")
+		}
 		if user != "" {
 			r.Header.Set("Authorization", "Bearer "+user)
 		}

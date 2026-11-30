@@ -6,13 +6,13 @@ import (
 	"errors"
 	sdk "firebase.google.com/go/v4"
 	"firebase.google.com/go/v4/auth"
-	"google.golang.org/api/option"
 	gatewayauth "github.com/elrayn96/qrcode_generator/services/api-gateway/internal/auth"
+	"google.golang.org/api/option"
 )
 
 type Client struct {
-	Auth *auth.Client
-	DB   *firestore.Client
+	Auth       *auth.Client
+	DB         *firestore.Client
 	DailyQuota int
 }
 
@@ -36,12 +36,14 @@ func Open(ctx context.Context, project, credentials string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Client{Auth:a, DB:db}, nil
+	return &Client{Auth: a, DB: db}, nil
 }
 func (c *Client) Verify(ctx context.Context, token string) (string, error) {
 	t, e := c.Auth.VerifyIDTokenAndCheckRevoked(ctx, token)
 	if e != nil {
-		if auth.IsCertificateFetchFailed(e) { return "", gatewayauth.ErrUnavailable }
+		if auth.IsCertificateFetchFailed(e) {
+			return "", gatewayauth.ErrUnavailable
+		}
 		if auth.IsIDTokenInvalid(e) || auth.IsIDTokenExpired(e) || auth.IsIDTokenRevoked(e) || auth.IsUserDisabled(e) || auth.IsUserNotFound(e) {
 			return "", gatewayauth.ErrUnauthorized
 		}

@@ -21,33 +21,33 @@ type Store interface {
 	Update(context.Context, string, func(*State) error) error
 }
 type Project struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"-"`
 	UpdatedAt time.Time `json:"-"`
 }
 type Application struct {
-	ID           string              `json:"id"`
-	ProjectID    string              `json:"projectId"`
-	Name         string              `json:"name"`
-	Type         string              `json:"type"`
-	Enabled      bool                `json:"enabled"`
-	Permissions  []string            `json:"permissions,omitempty"`
+	ID           string        `json:"id"`
+	ProjectID    string        `json:"projectId"`
+	Name         string        `json:"name"`
+	Type         string        `json:"type"`
+	Enabled      bool          `json:"enabled"`
+	Permissions  []string      `json:"permissions,omitempty"`
 	Restrictions *Restrictions `json:"restrictions,omitempty"`
-	CreatedAt time.Time `json:"-"`
-	UpdatedAt time.Time `json:"-"`
-	Revision int64 `json:"-"`
+	CreatedAt    time.Time     `json:"-"`
+	UpdatedAt    time.Time     `json:"-"`
+	Revision     int64         `json:"-"`
 }
 type Key struct {
-	ID            string `json:"id"`
-	Name          string `json:"name"`
-	Kind          string `json:"kind"`
-	Prefix        string `json:"prefix"`
-	Revoked       bool   `json:"revoked"`
-	ApplicationID string `json:"-"`
-	Hash          string `json:"-"`
-	CreatedAt time.Time `json:"-"`
-	RevokedAt time.Time `json:"-"`
+	ID            string    `json:"id"`
+	Name          string    `json:"name"`
+	Kind          string    `json:"kind"`
+	Prefix        string    `json:"prefix"`
+	Revoked       bool      `json:"revoked"`
+	ApplicationID string    `json:"-"`
+	Hash          string    `json:"-"`
+	CreatedAt     time.Time `json:"-"`
+	RevokedAt     time.Time `json:"-"`
 }
 type State struct {
 	Projects     map[string]Project
@@ -57,7 +57,9 @@ type State struct {
 }
 
 func (s *State) Init() {
-	if s.Usage == nil { s.Usage = map[string]Usage{} }
+	if s.Usage == nil {
+		s.Usage = map[string]Usage{}
+	}
 	if s.Projects == nil {
 		s.Projects = map[string]Project{}
 	}
@@ -83,34 +85,61 @@ func id() string {
 func validName(s string) bool { return strings.TrimSpace(s) != "" && len([]rune(s)) <= 100 }
 
 type input struct {
-	Name        string   `json:"name"`
-	Type        string   `json:"type,omitempty"`
-	Enabled     *bool    `json:"enabled,omitempty"`
-	Permissions []string `json:"permissions,omitempty"`
+	Name         string        `json:"name"`
+	Type         string        `json:"type,omitempty"`
+	Enabled      *bool         `json:"enabled,omitempty"`
+	Permissions  []string      `json:"permissions,omitempty"`
 	Restrictions *Restrictions `json:"restrictions,omitempty"`
 }
 
 func read(w http.ResponseWriter, r *http.Request) (input, error) {
 	var v input
-	body,err:=io.ReadAll(http.MaxBytesReader(w,r.Body,16384));if err!=nil{return v,err}
-	if validation.StrictJSON(body) != nil { return v, invalid }
-	fields:=map[string]json.RawMessage{}
-	if err=json.Unmarshal(body,&fields);err!=nil||fields==nil{return v,invalid}
-	allowed:=map[string]bool{"name":true}
-	parts:=strings.Split(strings.Trim(r.URL.Path,"/"),"/")
-	if len(parts)==4 && parts[1]=="projects" && parts[3]=="applications" && r.Method=="POST" {allowed["type"]=true;allowed["permissions"]=true;allowed["restrictions"]=true}
-	if len(parts)==3 && parts[1]=="applications" && r.Method=="PATCH" {allowed["enabled"]=true;allowed["permissions"]=true;allowed["restrictions"]=true}
-	for k,raw:=range fields{if !allowed[k]||string(raw)=="null"{return v,invalid}}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 16384))
+	if err != nil {
+		return v, err
+	}
+	if validation.StrictJSON(body) != nil {
+		return v, invalid
+	}
+	fields := map[string]json.RawMessage{}
+	if err = json.Unmarshal(body, &fields); err != nil || fields == nil {
+		return v, invalid
+	}
+	allowed := map[string]bool{"name": true}
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	if len(parts) == 4 && parts[1] == "projects" && parts[3] == "applications" && r.Method == "POST" {
+		allowed["type"] = true
+		allowed["permissions"] = true
+		allowed["restrictions"] = true
+	}
+	if len(parts) == 3 && parts[1] == "applications" && r.Method == "PATCH" {
+		allowed["enabled"] = true
+		allowed["permissions"] = true
+		allowed["restrictions"] = true
+	}
+	for k, raw := range fields {
+		if !allowed[k] || string(raw) == "null" {
+			return v, invalid
+		}
+	}
 	if raw, exists := fields["restrictions"]; exists {
 		var restrictions map[string]json.RawMessage
-		if json.Unmarshal(raw, &restrictions) != nil || restrictions == nil { return v, invalid }
+		if json.Unmarshal(raw, &restrictions) != nil || restrictions == nil {
+			return v, invalid
+		}
 		for k := range restrictions {
-			switch k { case "origins", "ips", "packageName", "certificateFingerprint": default: return v, invalid }
+			switch k {
+			case "origins", "ips", "packageName", "certificateFingerprint":
+			default:
+				return v, invalid
+			}
 		}
 	}
 	if raw, exists := fields["name"]; exists {
 		var name string
-		if json.Unmarshal(raw, &name) != nil || !validName(name) { return v, invalid }
+		if json.Unmarshal(raw, &name) != nil || !validName(name) {
+			return v, invalid
+		}
 	}
 	d := json.NewDecoder(strings.NewReader(string(body)))
 	d.DisallowUnknownFields()
@@ -144,7 +173,10 @@ func HandlerWithQuota(store Store, verifier auth.Verifier, dailyQuota int) http.
 		r = r.WithContext(ctx)
 		uid, e := auth.Authenticate(r, verifier)
 		if e != nil {
-			if errors.Is(e, auth.ErrUnavailable) { fail(503,"authentication_unavailable");return }
+			if errors.Is(e, auth.ErrUnavailable) {
+				fail(503, "authentication_unavailable")
+				return
+			}
 			fail(401, "unauthorized")
 			return
 		}
@@ -157,15 +189,29 @@ func HandlerWithQuota(store Store, verifier auth.Verifier, dailyQuota int) http.
 			fail(404, "not_found")
 			return
 		}
-		if len(p)>=3 && !validID(p[2]) { fail(404,"not_found");return }
+		if len(p) >= 3 && !validID(p[2]) {
+			fail(404, "not_found")
+			return
+		}
 		scope, ok := scopeFor(r.Method, p)
-		if !ok { fail(404, "not_found"); return }
+		if !ok {
+			fail(404, "not_found")
+			return
+		}
 		var v input
 		if r.Method == "POST" || r.Method == "PATCH" {
-			mt,_,err:=mime.ParseMediaType(r.Header.Get("Content-Type"));if err!=nil||mt!="application/json"{fail(415,"unsupported_media_type");return}
+			mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil || mt != "application/json" {
+				fail(415, "unsupported_media_type")
+				return
+			}
 			v, e = read(w, r)
 			if e != nil {
-				var large *http.MaxBytesError;if errors.As(e,&large){fail(413,"body_too_large");return}
+				var large *http.MaxBytesError
+				if errors.As(e, &large) {
+					fail(413, "body_too_large")
+					return
+				}
 				fail(422, "invalid_request")
 				return
 			}
@@ -200,7 +246,7 @@ func HandlerWithQuota(store Store, verifier auth.Verifier, dailyQuota int) http.
 							return conflict
 						}
 						now := time.Now().UTC()
-						x := Project{ID:id(), Name:v.Name, CreatedAt:now, UpdatedAt:now}
+						x := Project{ID: id(), Name: v.Name, CreatedAt: now, UpdatedAt: now}
 						s.Projects[x.ID] = x
 						out = x
 						status = 201
@@ -256,7 +302,7 @@ func HandlerWithQuota(store Store, verifier auth.Verifier, dailyQuota int) http.
 							return conflict
 						}
 						now := time.Now().UTC()
-						a := Application{ID: id(), ProjectID: x.ID, Name: v.Name, Type: v.Type, Enabled: true, Permissions: v.Permissions, Restrictions: v.Restrictions, CreatedAt:now, UpdatedAt:now, Revision:1}
+						a := Application{ID: id(), ProjectID: x.ID, Name: v.Name, Type: v.Type, Enabled: true, Permissions: v.Permissions, Restrictions: v.Restrictions, CreatedAt: now, UpdatedAt: now, Revision: 1}
 						s.Applications[a.ID] = a
 						out = a
 						status = 201
@@ -293,7 +339,9 @@ func HandlerWithQuota(store Store, verifier auth.Verifier, dailyQuota int) http.
 						if v.Permissions != nil {
 							a.Permissions = v.Permissions
 						}
-						if v.Restrictions != nil { a.Restrictions = v.Restrictions }
+						if v.Restrictions != nil {
+							a.Restrictions = v.Restrictions
+						}
 						a.UpdatedAt = time.Now().UTC()
 						a.Revision++
 						s.Applications[a.ID] = a
@@ -339,7 +387,7 @@ func HandlerWithQuota(store Store, verifier auth.Verifier, dailyQuota int) http.
 						}
 						secret := prefix + id()
 						hash := sha256.Sum256([]byte(secret))
-						k := Key{ID: id(), Name: v.Name, Kind: kind, Prefix: secret[:12], ApplicationID: a.ID, Hash: hex.EncodeToString(hash[:]), CreatedAt:time.Now().UTC()}
+						k := Key{ID: id(), Name: v.Name, Kind: kind, Prefix: secret[:12], ApplicationID: a.ID, Hash: hex.EncodeToString(hash[:]), CreatedAt: time.Now().UTC()}
 						s.Keys[k.ID] = k
 						out = map[string]string{"id": k.ID, "key": secret, "kind": kind}
 						status = 201
@@ -354,7 +402,10 @@ func HandlerWithQuota(store Store, verifier auth.Verifier, dailyQuota int) http.
 					if !ok {
 						return missing
 					}
-					if !k.Revoked { k.Revoked = true; k.RevokedAt = time.Now().UTC() }
+					if !k.Revoked {
+						k.Revoked = true
+						k.RevokedAt = time.Now().UTC()
+					}
 					s.Keys[k.ID] = k
 					status = 204
 					return nil

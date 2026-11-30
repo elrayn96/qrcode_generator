@@ -10,11 +10,15 @@ import (
 type fake struct{}
 
 type unavailable struct{}
-func (unavailable) Verify(context.Context,string)(string,error){return "",ErrUnavailable}
 
-func TestUnavailable(t *testing.T){
-	r:=httptest.NewRequest("GET","/v1/projects",nil);r.Header.Set("Authorization","Bearer valid")
-	if _,err:=Authenticate(r,unavailable{});!errors.Is(err,ErrUnavailable){t.Fatal("incorrect failure classification")}
+func (unavailable) Verify(context.Context, string) (string, error) { return "", ErrUnavailable }
+
+func TestUnavailable(t *testing.T) {
+	r := httptest.NewRequest("GET", "/v1/projects", nil)
+	r.Header.Set("Authorization", "Bearer valid")
+	if _, err := Authenticate(r, unavailable{}); !errors.Is(err, ErrUnavailable) {
+		t.Fatal("incorrect failure classification")
+	}
 }
 
 func (fake) Verify(_ context.Context, t string) (string, error) {
@@ -41,6 +45,12 @@ func TestAuthenticate(t *testing.T) {
 }
 
 func BenchmarkAuthenticate(b *testing.B) {
-	r:=httptest.NewRequest("GET","/v1/projects",nil);r.Header.Set("Authorization","Bearer valid")
-	b.ReportAllocs();for i:=0;i<b.N;i++{if _,err:=Authenticate(r,fake{});err!=nil{b.Fatal(err)}}
+	r := httptest.NewRequest("GET", "/v1/projects", nil)
+	r.Header.Set("Authorization", "Bearer valid")
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		if _, err := Authenticate(r, fake{}); err != nil {
+			b.Fatal(err)
+		}
+	}
 }

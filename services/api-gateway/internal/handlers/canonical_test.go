@@ -17,7 +17,11 @@ func TestCanonical(t *testing.T) {
 }
 
 func BenchmarkCanonical(b *testing.B) {
-	data:=[]byte(`{"type":"url","data":{"url":"https://example.com"},"output":{"format":"png","size":512},"style":{"modules":{"shape":"rounded"}}}`)
+	data := []byte(`{"type":"url","data":{"url":"https://example.com"},"output":{"format":"png","size":512},"style":{"modules":{"shape":"rounded"}}}`)
 	b.ReportAllocs()
-	for i:=0;i<b.N;i++{if _,err:=Canonical(data,false);err!=nil{b.Fatal(err)}}
+	for i := 0; i < b.N; i++ {
+		if _, err := Canonical(data, false); err != nil {
+			b.Fatal(err)
+		}
+	}
 }
