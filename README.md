@@ -6,7 +6,7 @@
 
 > Geração e personalização gratuita de códigos QR estáticos, sem redireccionamentos proprietários.
 
-**Estado:** pré-MVP — motor QR, API Gateway e adaptadores Firebase implementados; interfaces Web, Portal e Android ainda não desenvolvidas. A fase 5 encontra-se em validação final. Os pipelines Go (incluindo race), Python, contratos e documentação passaram em 30/11/2026; a cobertura integrada com Firestore atingiu 90,2%. A autenticação com ID Token válido e o E2E autenticado aguardam validação local.
+**Estado:** pré-MVP — motor QR, API Gateway e adaptadores Firebase implementados; interfaces Web, Portal e Android ainda não desenvolvidas. A fase 5 está implementada e funcionalmente validada. Os pipelines Go (incluindo race), Python, contratos e documentação passaram em 30/11/2026; a cobertura integrada com Firestore atingiu 90,2%. A autenticação com ID Token válido, o E2E autenticado e a validação visual pelo proprietário foram aprovados.
 
 ## Visão e objectivos
 
@@ -169,7 +169,7 @@ Exemplo: `feat: implementar geração de códigos QR estáticos`. Versionamento 
 - [x] Documentação inicial e revisão arquitectural.
 - [x] Bootstrap do monorepo e contratos OpenAPI.
 - [x] Motor Python (fase 4), Gateway Go e adaptadores Firebase (fase 5, implementação).
-- [ ] Encerrar validação de concorrência, cobertura, segurança, benchmarks e integração Firebase da fase 5.
+- [x] Validação funcional, concorrência, cobertura global, benchmarks e integração Firebase da fase 5.
 - [ ] Website, portal e Android; desenvolvimento com mocks quando aplicável.
 - [ ] Testes integrados, carga, demonstração local e release.
 
@@ -197,7 +197,7 @@ O Gateway valida e canonicaliza os pedidos públicos, encaminha-os ao motor, dev
 
 ### Firebase
 
-SDKs declarados: Firebase Admin v4.23.0, Firestore v1.29.2 e Google API v0.311.0. O teste remoto de consulta passou historicamente no ambiente Windows. O adaptador verifica ID tokens e revogação. A revisão da fase 5 introduz documentos por recurso, índice de hashes de chaves e reserva transaccional de quota. Os testes Go normais passaram na execução Windows comunicada; a integração real Firebase da revisão permanece por validar. Consultar [guia da fase 5](LEIA-ME-fase5.md).
+SDKs declarados: Firebase Admin v4.23.0, Firestore v1.29.2 e Google API v0.311.0. O teste remoto de consulta passou historicamente no ambiente Windows. O adaptador verifica ID tokens e revogação. A revisão da fase 5 introduz documentos por recurso, índice de hashes de chaves e reserva transaccional de quota. Os testes Go normais passaram na execução Windows comunicada; a integração real Firebase e E2E autenticado da revisão passaram. Consultar [guia da fase 5](LEIA-ME-fase5.md).
 
 O proprietário autentica operações administrativas através de `Authorization: Bearer` com um Firebase ID Token. As aplicações web, Android e backend têm permissões distintas (`generate`, `preview`, `templates`). As chaves públicas `qr_pk_` e privadas `qr_sk_` são geradas no servidor; apenas a criação devolve o segredo completo. As restrições web usam origens exactas; Android usa identificadores declarados, não atestação; backend pode restringir IPs. O endereço utilizado é o da ligação, sem confiar em cabeçalhos de encaminhamento.
 
@@ -259,7 +259,7 @@ Invoke-WebRequest http://127.0.0.1:8080/v1/qr/generate -Method Post -ContentType
 
 - Cobertura global Go com Firestore real: **90,2%** na execução Windows de 30/11/2026.
 - CI Go aprovado, incluindo race detector, vet e build; CI Python, documentação e contratos aprovados.
-- Firestore real: CRUD, isolamento, quotas concorrentes, revogação e resultados aprovados. Validação de ID Token válido e E2E autenticado pendentes; usar `Test-FirebaseIdentity.ps1 -EndToEnd` com conta de teste.
+- Firestore real: CRUD, isolamento, quotas concorrentes, revogação e resultados aprovados. ID Token válido e E2E autenticado aprovados; reprodução com `Test-FirebaseIdentity.ps1 -EndToEnd`.
 - Medições Gateway–Motor: consultar [relatório de validação](relatorios-fase5/FASE5-VALIDACAO.md).
 
 ### Resultados históricos de qualidade
