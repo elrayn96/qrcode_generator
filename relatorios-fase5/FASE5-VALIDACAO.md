@@ -73,3 +73,12 @@
 - TestReservationIntegration (5,72 s), TestScopedResourcesIntegration (13,60 s) e TestInvalidIDTokenIntegration passaram. Os dois testes com identidade válida foram ignorados porque as variáveis não estavam disponíveis no processo naquela execução.
 - CI Go #40 (e779990) passou todos os checks, incluindo gofmt, go mod tidy, vet, testes, race, build e cobertura. CI Python #36, documentação #24 e contratos #7 aprovados. Cobertura CI sem Firebase: 75,9%; não confundir com cobertura integrada de 90,2%.
 - O script Test-FirebaseIdentity.ps1 reutiliza a configuração administrativa e um ID Token disponível ou obtém um novo por login Email/Password da conta de teste. A autenticação válida e o E2E autenticado estão pendentes de execução local; não serão solicitadas credenciais na conversa.
+
+## Sétima execução Windows e aceitação visual — 30/11/2026
+
+- TestIntegration e TestIDTokenIntegration aprovados (3,340 s no pacote Firebase); identidade válida confirmada pelo SDK.
+- TestLocalMotor aprovado; script E2E confirmou PNG, SVG, preview, logótipo, moldura e geração autenticada; criação, utilização, revogação e limpeza sem erro reportado.
+- TestProjectNameRemainsJSONText e TestRenderLogsExcludeContentAndCredentials aprovados. Cobertura global integrada novamente 90,2%; Firestore real aprovado.
+- A segunda execução ignorou os testes de identidade por restauração intencional das variáveis temporárias; não invalida a primeira execução autenticada.
+- O proprietário confirmou visualmente os códigos QR gerados. Não há relatório de descodificação automatizada independente.
+- CI Go #44 no commit b46796a aprovado em todas as etapas; Python #36, documentação #28 e contratos #7 anteriormente aprovados.

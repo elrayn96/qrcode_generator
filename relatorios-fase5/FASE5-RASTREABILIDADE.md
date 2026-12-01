@@ -1,17 +1,19 @@
 # Rastreabilidade
 
-Estado actualizado em 30/11/2026: testes Go normais aprovados no Windows, race bloqueado por CGO. As validações específicas e critérios de aceitação pendentes não foram confirmados apenas por essa execução.
+Estado em 30/11/2026: implementação e validação funcional aprovadas; cobertura global 90,2%, CI e E2E autenticado verdes, confirmação visual pelo proprietário. Ver [relatório técnico](RELATORIO-TECNICO.md).
 
-| Requisito | Estado inicial | Resultado |
-|---|---|---|
-| 6.1 | SDK com VerifyIDTokenAndCheckRevoked | Separação reforçada e classificação de indisponibilidade; integração pendente |
-| 6.2 | Documento único por proprietário | Subcolecções e índice transaccionais, consultas selectivas; integração/migração pendentes |
-| 6.3 | 13 operações iniciais | Uso adicionado; testar as 14 operações e validação estrita |
-| 6.4–6.5 | Hash existente, sem autorização pública | Política e router integrados; regressão Firebase pendente |
-| 6.6 | Sem quota | Reserva Firestore, limite configurável e outcomes; concorrência opt-in não executada |
-| 6.7 | Sem token bucket | Bucket por IP e persistente por aplicação; cache e ciclo de vida a rever |
-| 6.8 | Motor privado existente | Correlação de ID Go–Python; regressão não executada |
-| 6.9 | Lista vazia | Dois templates estáticos; validação contrato parcial |
-| 6.10 | TS documentados | TS01–10 ainda não validados nesta execução |
-| 7–8 | Baseline histórica | Testes Go normais aprovados; race, cobertura e benchmarks pendentes |
-| 9–10 | Scripts e docs iniciais | Scripts de validação e E2E, documentação actualizada; execução e revisão final pendentes |
+| Requisito | Resultado validado |
+|---|---|
+| 6.1 | Firebase SDK, identidade válida e inválida, separação de credenciais; revogação/desactivação de ID Tokens delegadas ao SDK |
+| 6.2–6.3 | Persistência por recurso, consultas limitadas, 14 operações, isolamento e limpeza Firestore real |
+| 6.4–6.5 | Chaves, permissões, restrições, revogação e autorização pública aprovadas; identificadores Android declarados |
+| 6.6 | Cinco reservas concorrentes disputando uma unidade; quota e outcomes aprovados |
+| 6.7 | Admissão limitada, token bucket, cancelamento e race detector aprovados |
+| 6.8 | Motor privado, PNG/SVG, preview, logótipos, molduras, E2E e confirmação visual aprovados |
+| 6.9 | Dois templates válidos; catálogo e permissão testados |
+| 6.10 | TS01–TS10 aprovados no âmbito do servidor, com limitações descritas |
+| 7–8 | Testes, vet/build, CI, cobertura 90,2% e benchmarks executados |
+| 9–10 | Scripts Windows, identidade, E2E e documentação actualizados |
+| 12–16 | Commits publicados na branch; não efectuado merge ou deployment |
+
+Limitações: cobertura por pacote não é uniforme; migração legada se aplicável e validação de interface futura não foram executadas. Atestação Android e descodificação automatizada independente não implementadas.
