@@ -1,6 +1,6 @@
 # Critérios de aceitação de segurança
 
-Testes a implementar durante o desenvolvimento.
+Critérios da fase 5: os testes automatizados e integração real aprovados demonstram os controlos do servidor; ver [relatório técnico](../../relatorios-fase5/RELATORIO-TECNICO.md). TS05 verifica texto inerte na resposta JSON; a futura interface deverá manter esta propriedade. A confirmação visual dos QR foi realizada pelo proprietário.
 
 | ID | Cenário | Resultado esperado |
 |---|---|---|

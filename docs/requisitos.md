@@ -1,6 +1,6 @@
 # Especificação de requisitos - GQR
 
-Estado: baseline proposta para revisão | v0.1
+Estado: requisitos do MVP | v0.1, revistos após a implementação das fases 4 e 5.
 
 ## Objectivo e âmbito
 
@@ -24,6 +24,8 @@ Gerar códigos QR estáticos gratuitamente, sem redireccionamento proprietário,
 | RF12 | Selector de cores | HEX, RGB, HSV e selecção por arrasto reflectem pré-visualização |
 
 ## Requisitos não funcionais
+
+Estado funcional: RF01–RF03 implementados no motor/Gateway (descodificação automatizada independente pendente); RF04 catálogo inicial implementado, aplicação visual futura; RF08–RF11 implementados na API, validação Firebase da revisão pendente. RF05, RF06, RF07 (interface e login Google) e RF12 pertencem às fases de clientes. A autenticação Firebase administrativa já existe no servidor, não implica portal funcional.
 
 RNF01: interface em português com catálogos de tradução, sem textos fixos nos componentes. RNF02: acessibilidade WCAG 2.2 AA como referência web; escala de texto Android e TalkBack. RNF03: nenhuma persistência de conteúdo QR no servidor, incluindo logs. RNF04: limites de tamanho, tempo, fila e concorrência configuráveis. RNF05: instalação reproduzível e desenvolvimento offline após preparação, excepto serviços remotos. RNF06: testes automatizados e CI GitHub Actions. RNF07: serviço Python não exposto externamente. RNF08: sem cobrança pelo uso do produto; quotas para proteger recursos.
 

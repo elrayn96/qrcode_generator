@@ -107,6 +107,12 @@ htmlcov/
 *.pprof
 
 /services/api-gateway/coverage.out
+/services/api-gateway/coverage.txt
+/services/api-gateway/coverage.html
+/services/api-gateway/coverage-firebase.out
+/services/api-gateway/coverage-firebase.txt
+/services/api-gateway/coverage-firebase.html
+/services/api-gateway/coverage
 /services/api-gateway/go.work
 /services/api-gateway/go.work.sum
 
