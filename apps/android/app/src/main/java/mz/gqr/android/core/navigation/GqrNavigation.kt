@@ -1,6 +1,11 @@
 package mz.gqr.android.core.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -9,9 +14,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -21,9 +28,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.viewmodel.compose.viewModel
 import mz.gqr.android.R
 import mz.gqr.android.core.designsystem.*
 import mz.gqr.android.feature.home.HomeScreen
+import mz.gqr.android.feature.editor.EditorScreen
+import mz.gqr.android.feature.editor.EditorViewModel
+import mz.gqr.android.domain.model.QrType
 
 private enum class Destination(val route: String, val label: String, val icon: Int) {
     HOME("home", "Início", R.drawable.ic_home),
@@ -37,9 +48,7 @@ private enum class Destination(val route: String, val label: String, val icon: I
 fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
-    var type by rememberSaveable { mutableStateOf("Link") }
-    var link by rememberSaveable { mutableStateOf("") }
-    var network by rememberSaveable { mutableStateOf("") }
+    val editor: EditorViewModel = viewModel()
     fun open(destination: Destination) {
         if (entry?.destination?.route == destination.route) return
         nav.navigate(destination.route) {
@@ -56,7 +65,7 @@ fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () ->
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             composable(Destination.HOME.route) {
                 HomeScreen(dark, onToggleTheme) { selected ->
-                    type = selected
+                    editor.selectType(if (selected == "Wi-Fi") QrType.WIFI else QrType.LINK)
                     open(Destination.CREATE)
                 }
             }
@@ -64,23 +73,7 @@ fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () ->
                 DestinationPage("Modelos", "Os modelos ainda não estão disponíveis nesta versão.")
             }
             composable(Destination.CREATE.route) {
-                DestinationPage("Criar código QR", "Prepara o conteúdo do teu QR. A geração e a personalização ainda não estão disponíveis nesta versão.") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Link", "Wi-Fi").forEach { option ->
-                            FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option) })
-                        }
-                    }
-                    if (type == "Link") {
-                        OutlinedTextField(value = link, onValueChange = { link = it },
-                            modifier = Modifier.fillMaxWidth(), label = { Text("Endereço do site") },
-                            singleLine = true)
-                    } else {
-                        OutlinedTextField(value = network, onValueChange = { network = it },
-                            modifier = Modifier.fillMaxWidth(), label = { Text("Nome da rede Wi-Fi") },
-                            singleLine = true)
-                    }
-                    Text("Rascunho local nesta sessão.", style = MaterialTheme.typography.bodySmall)
-                }
+                EditorScreen(editor, onBack = { open(Destination.HOME) })
             }
             composable(Destination.HISTORY.route) {
                 DestinationPage("Histórico", "O histórico de códigos QR ainda não está implementado.")
@@ -107,22 +100,38 @@ private fun GqrBottomBar(selectedRoute: String, onSelect: (Destination) -> Unit)
             Destination.entries.forEach { destination ->
                 val selected = destination.route == selectedRoute
                 val main = destination == Destination.CREATE
-                val tint = if (selected || main) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val animation = tween<Float>(220, easing = FastOutSlowInEasing)
+                val scale by animateFloatAsState(if (selected) 1.10f else 1f, animation, label = "icon-scale")
+                val tint by animateColorAsState(
+                    if (selected || main) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tween(220, easing = FastOutSlowInEasing), label = "icon-tint"
+                )
+                val circle by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    tween(220, easing = FastOutSlowInEasing), label = "selection-circle"
+                )
+                val ring by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    tween(220, easing = FastOutSlowInEasing), label = "create-ring"
+                )
                 Column(
-                    Modifier.weight(1f).heightIn(min = 72.dp)
+                    Modifier.weight(1f).heightIn(min = 84.dp)
+                        .testTag("nav-${destination.route}")
                         .selectable(selected, onClick = { onSelect(destination) }, role = Role.Tab)
                         .padding(horizontal = 1.dp, vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Box(Modifier.height(50.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
                         if (main) {
-                            Box(Modifier.size(50.dp).background(BrandPurple, CircleShape), contentAlignment = Alignment.Center) {
-                                GqrIcon(destination.icon, Modifier.size(32.dp), tint = BrandOnPurple)
+                            Box(Modifier.size(54.dp).scale(scale).border(1.5.dp, ring, CircleShape)
+                                .padding(3.dp).background(BrandPurple, CircleShape), contentAlignment = Alignment.Center) {
+                                GqrIcon(destination.icon, Modifier.size(30.dp), tint = BrandOnPurple)
                             }
                         } else {
-                            GqrIcon(if (selected && destination == Destination.HOME) R.drawable.ic_home_filled else destination.icon,
-                                Modifier.size(25.dp), tint = tint)
+                            Box(Modifier.size(50.dp).background(circle, CircleShape), contentAlignment = Alignment.Center) {
+                                GqrIcon(destination.icon, Modifier.size(25.dp).scale(scale), tint = tint)
+                            }
                         }
                     }
                     Text(destination.label, color = tint, textAlign = TextAlign.Center,

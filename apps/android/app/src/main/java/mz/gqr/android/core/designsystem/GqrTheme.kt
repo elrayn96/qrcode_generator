@@ -10,6 +10,7 @@ import mz.gqr.android.R
 
 val BrandPurple = Color(0xFF6D28D9)
 val BrandOnPurple = Color.White
+val QrOnWhite = Color(0xFF5D536B)
 
 private val LightColors = lightColorScheme(
     primary = BrandPurple, onPrimary = BrandOnPurple,

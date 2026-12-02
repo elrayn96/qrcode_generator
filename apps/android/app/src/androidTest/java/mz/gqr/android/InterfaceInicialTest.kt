@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
@@ -27,10 +28,18 @@ class InterfaceInicialTest {
     fun abreEditorEConservaTipo() {
         compose.onNodeWithText("Wi-Fi").performClick()
         compose.onNodeWithText("Criar").assertIsSelected()
-        compose.onNodeWithText("Nome da rede Wi-Fi").assertIsDisplayed()
+        compose.onNodeWithText("Este tipo ainda não está disponível.").assertIsDisplayed()
         compose.onNodeWithText("Início").performClick()
         compose.onNodeWithText("Criar").performClick()
-        compose.onNodeWithText("Nome da rede Wi-Fi").assertIsDisplayed()
+        compose.onNodeWithText("Este tipo ainda não está disponível.").assertIsDisplayed()
+    }
+
+    @Test
+    fun navegaEntreCincoDestinos() {
+        listOf("templates", "create", "history", "profile", "home").forEach { route ->
+            compose.onNodeWithTag("nav-$route").performClick()
+            compose.onNodeWithTag("nav-$route").assertIsSelected()
+        }
     }
 
     @Test

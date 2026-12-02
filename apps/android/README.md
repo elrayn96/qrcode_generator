@@ -1,6 +1,8 @@
 # Gen QR — Android
 
-Base da fase 7.1: aplicação nativa Kotlin/Jetpack Compose e dependências previstas. Não implementa ainda geração QR, navegação, histórico ou integração HTTP.
+Aplicação nativa Kotlin/Jetpack Compose. A iteração do editor acrescenta navegação animada, pré-visualização Link/Texto e exportação PNG/SVG pelo Gateway; a validação física permanece pendente. Modelos, histórico, autenticação e personalização avançada não estão implementados.
+
+Para instalar sem Android Studio e configurar o Gateway, consulta [VALIDACAO-FASE7-EDITOR.md](VALIDACAO-FASE7-EDITOR.md).
 
 ## Preparação Windows
 

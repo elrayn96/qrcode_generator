@@ -18,16 +18,25 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    val gatewayUrl = providers.gradleProperty("gqrGatewayUrl").orNull
+    fun quotedUrl(value: String): String {
+        require(value.none { it.isISOControl() || it == '"' || it == '\\' }) { "Endereço Gateway inválido" }
+        return "\"$value\""
+    }
     buildTypes {
+        debug {
+            buildConfigField("String", "GATEWAY_URL", quotedUrl(gatewayUrl ?: "http://127.0.0.1:8080"))
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("String", "GATEWAY_URL", quotedUrl(gatewayUrl?.takeIf { it.startsWith("https://") } ?: ""))
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 kotlin {
     compilerOptions {
