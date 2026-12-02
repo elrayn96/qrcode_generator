@@ -1,0 +1,6 @@
+Open Sans
+Digitized data copyright (c) 2010-2011, Google Corporation.
+Licensed under the Apache License, Version 2.0.
+Source: https://www.opensans.com/
+Unmodified Regular, Semibold and Bold font files from Debian fonts-open-sans.
+See open-sans-apache-2.0.txt for the complete license.
