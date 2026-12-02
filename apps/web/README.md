@@ -1,0 +1,73 @@
+# Gen QR — Website (fase 6)
+
+Editor estático HTML5, CSS e JavaScript ESM. Sem conta obrigatória, publicidade, framework ou geração QR no cliente. A geração oficial é efectuada pelo Gateway e motor da fase 5. Estado: implementação inicial verificável, aceitação integral pendente.
+
+## Execução Windows
+
+Na raiz do repositório, em três terminais PowerShell independentes:
+
+```powershell
+Set-Location services/qr-engine
+.venv\Scripts\Activate.ps1
+python -m src.main
+```
+
+Se ainda não existir ambiente virtual, seguir o [README do motor](../../services/qr-engine/README.md), com Python 3.15 e dependências bloqueadas.
+
+```powershell
+Set-Location services/api-gateway
+Remove-Item Env:FIREBASE_PROJECT_ID,Env:GOOGLE_APPLICATION_CREDENTIALS -ErrorAction SilentlyContinue
+go run ./cmd/gateway
+```
+
+Go 1.27.4. Os endpoints anónimos podem ser utilizados sem Firebase; não é necessário obter tokens ou utilizar credenciais administrativas. Confirme `/healthz` e `/readyz` do Gateway.
+
+```powershell
+.\apps\web\scripts\Start-Web.ps1
+```
+
+Abra `http://127.0.0.1:9000/`. O servidor de desenvolvimento só escuta loopback e encaminha exactamente GET `/v1/templates` e POST `/v1/qr/preview`, `/v1/qr/generate` para o Gateway em loopback, porta 8080. Para outra porta local: `-GatewayPort 8081`. Não utilize `file://` nem desactive CORS. A produção requer origem única e encaminhamento explícito destes endpoints; não utilizar o servidor de desenvolvimento publicamente. Nenhum deployment foi efectuado.
+
+Como alternativa, `./apps/web/scripts/Start-Stack.ps1` inicia os serviços em processos separados (sem Firebase no processo filho do Gateway), assumindo o ambiente virtual já configurado. O script não instala dependências nem fecha processos antigos.
+
+## Arquitectura
+
+- `js/model.js`: tipos, payload, validação, presets locais e nomes de ficheiros.
+- `js/api.js`: transporte, MIME, limite de 32 MiB, cancelamento, revisão, debounce e resguardo Retry-After.
+- `js/editor.js`: conteúdo, personalização e preview/exportação; `colors.js` e `color-math.js`: HSV, HEX, RGB e interpolação, alfa limitado ao fundo.
+- `js/history.js`: IndexedDB, transacção local, 50 registos/25 MiB, opt-in; nenhum QR Wi-Fi ou logótipo persistido.
+- `js/app.js`, `ui.js`, `i18n.js`: rotas, preferências, componentes sem HTML dinâmico e tradução inicial PT/EN.
+- `css/`: tokens e layout responsivo; `scripts/`: servidor de desenvolvimento restrito e launcher PowerShell.
+
+## Testes
+
+Com Node.js 22+ e Python disponíveis:
+
+```powershell
+Set-Location apps/web
+node --test tests/*.test.mjs
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python tests/proxy_test.py
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Get-ChildItem js -Filter *.js | ForEach-Object {
+    node --check $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw 'JavaScript inválido' }
+}
+```
+
+Playwright opcional, apenas dependência de desenvolvimento: instalar `npm install --no-save --package-lock=false playwright` e `npx playwright install chromium` se ainda não disponível. Executar com servidor web iniciado:
+
+```powershell
+node tests/browser.cjs
+$env:GQR_REAL_API = '1'
+node tests/browser.cjs
+Remove-Item Env:GQR_REAL_API
+```
+
+O primeiro teste simula a resposta HTTP em contexto de teste; o segundo exige Gateway e motor reais. O mock não é um QR genuíno. Para capturas, definir `GQR_SCREENSHOTS` para um directório externo aos commits. Confirmar visualmente PNG/SVG e descodificar com leitor independente antes de aceitar fase 6.
+
+## Privacidade e limites
+
+O conteúdo é enviado apenas para o endpoint local configurado, não para URLs inseridos pelo utilizador. Rascunhos em memória; preferências não sensíveis em localStorage. Histórico deve ser activado ou marcado explicitamente na exportação. Wi-Fi e QR com logótipos não entram no histórico. Não há encriptação do IndexedDB, sincronização, telemetria ou PWA offline. O motor exige H quando existe logótipo; o editor pede uma acção explícita para alterar este nível. A transparência usa `transparent: true` conforme schema e motor.
+
+Limitações desta entrega: validação integral do Gateway e motor, Playwright nos seis viewports e motores alternativos, auditoria de contraste/zoom e leitura independentes pendentes. Tradução com dicionário inicial: revisar mensagens dinâmicas. Arrasto dos pontos, alfa no fundo e histórico múltiplo/lista implementados mas ainda não verificados sistematicamente. Filtros por categoria, desfazer e fluxo mobile avançado não estão completos. Não declarar fase concluída.

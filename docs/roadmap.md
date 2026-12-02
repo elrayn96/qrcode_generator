@@ -12,7 +12,7 @@
 | 3C | Firebase e modelo de acesso | 2A/2B | Implementado; autenticação e Firestore reais aprovados |
 | 3D | Tokens de design e protótipos | 1; paralelo | Conceito documentado; implementação pendente |
 | 4 | Integração, concorrência e quotas | 3A/3B/3C | Implementado; integração autenticada aprovada |
-| 5A | Website | 2B/3D; mocks até 4 | Pendente |
+| 5A | Website (fase de execução 6) | 2B/3D/4 | Implementação inicial; aceitação pendente |
 | 5B | Portal | 2B/3C/3D | Pendente |
 | 5C | Android | 2B/3D; mocks até 4 | Pendente |
 | 6 | Testes integrados, carga e release | 4/5A/5B/5C | Pendente |
@@ -34,6 +34,7 @@
 | 4.11 | Endpoint interno | Implementado |
 | 4.12 | Validação integral | Baseline Windows: 1.026 testes aprovados; CI Python posterior aprovado |
 | 5 | API Gateway | Implementado e funcionalmente validado em 30/11/2026; cobertura 90,2% e confirmação visual |
+| 6 | Website | Implementação inicial em `apps/web`; validação real e critérios UX pendentes |
 
 ## Referência de validação
 
