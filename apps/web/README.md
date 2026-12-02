@@ -67,6 +67,8 @@ O primeiro teste simula a resposta HTTP em contexto de teste; o segundo exige Ga
 
 ## Privacidade e limites
 
+Refinamento: miniaturas dos modelos são pedidas ao Gateway com `https://example.com`, uma de cada vez, apenas quando visíveis; cache de até 40 respostas em memória, nunca conteúdo do utilizador. Não existe miniatura falsa em caso de erro. Os modelos com logótipo usam símbolo geométrico original Gen QR (PNG local incorporado) e nível H. O undo guarda até 20 alterações de estilo/opções/margem em memória. O slider de tamanho do logótipo usa valores inteiros 5–20%; a recomendação de margem é 0–1 módulo (o contrato permite inteiros 0–4 e valores antigos são preservados). Nenhuma biblioteca de ícones ou dependência de execução foi acrescentada.
+
 O conteúdo é enviado apenas para o endpoint local configurado, não para URLs inseridos pelo utilizador. Rascunhos em memória; preferências não sensíveis em localStorage. Histórico deve ser activado ou marcado explicitamente na exportação. Wi-Fi e QR com logótipos não entram no histórico. Não há encriptação do IndexedDB, sincronização, telemetria ou PWA offline. O motor exige H quando existe logótipo; o editor pede uma acção explícita para alterar este nível. A transparência usa `transparent: true` conforme schema e motor.
 
 Redesign: navegação destacada e SVG originais, cartões numerados, preview compacto, opções lado a lado, filtros por categoria de presets locais, desfazer aplicação de preset/reposição de estilo (até 20 estados em memória). Não inclui imagens ilustrativas da referência.
