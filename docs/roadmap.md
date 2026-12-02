@@ -13,7 +13,7 @@
 | 3D | Tokens de design e protótipos | 1; paralelo | Conceito documentado; implementação pendente |
 | 4 | Integração, concorrência e quotas | 3A/3B/3C | Implementado; integração autenticada aprovada |
 | 5A | Website (fase de execução 6) | 2B/3D/4 | Implementação inicial; aceitação pendente |
-| 5B | Portal | 2B/3C/3D | Pendente |
+| 5B | Portal independente para programadores | 2B/3C/3D | Primeira versão documental em `apps/developers`; deployment e gestão gráfica pendentes |
 | 5C | Android | 2B/3D; mocks até 4 | Pendente |
 | 6 | Testes integrados, carga e release | 4/5A/5B/5C | Pendente |
 
