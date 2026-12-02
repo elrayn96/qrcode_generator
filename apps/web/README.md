@@ -8,11 +8,10 @@ Na raiz do repositório, em três terminais PowerShell independentes:
 
 ```powershell
 Set-Location services/qr-engine
-.venv\Scripts\Activate.ps1
 python -m src.main
 ```
 
-Se ainda não existir ambiente virtual, seguir o [README do motor](../../services/qr-engine/README.md), com Python 3.15 e dependências bloqueadas.
+Utilize Python 3.15 global com as dependências bloqueadas do [motor](../../services/qr-engine/README.md). Um ambiente virtual é opcional.
 
 ```powershell
 Set-Location services/api-gateway
@@ -28,7 +27,7 @@ Go 1.27.4. Os endpoints anónimos podem ser utilizados sem Firebase; não é nec
 
 Abra `http://127.0.0.1:9000/`. O servidor de desenvolvimento só escuta loopback e encaminha exactamente GET `/v1/templates` e POST `/v1/qr/preview`, `/v1/qr/generate` para o Gateway em loopback, porta 8080. Para outra porta local: `-GatewayPort 8081`. Não utilize `file://` nem desactive CORS. A produção requer origem única e encaminhamento explícito destes endpoints; não utilizar o servidor de desenvolvimento publicamente. Nenhum deployment foi efectuado.
 
-Como alternativa, `./apps/web/scripts/Start-Stack.ps1` inicia os serviços em processos separados (sem Firebase no processo filho do Gateway), assumindo o ambiente virtual já configurado. O script não instala dependências nem fecha processos antigos.
+Como alternativa, `./apps/web/scripts/Start-Stack.ps1` utiliza o Python disponível no PATH e inicia os serviços em processos separados (sem Firebase no processo filho do Gateway). O script não instala dependências nem fecha processos antigos. O [portal independente](../developers/README.md) é executado na porta 9001, sem dependência do editor.
 
 ## Arquitectura
 
@@ -70,4 +69,6 @@ O primeiro teste simula a resposta HTTP em contexto de teste; o segundo exige Ga
 
 O conteúdo é enviado apenas para o endpoint local configurado, não para URLs inseridos pelo utilizador. Rascunhos em memória; preferências não sensíveis em localStorage. Histórico deve ser activado ou marcado explicitamente na exportação. Wi-Fi e QR com logótipos não entram no histórico. Não há encriptação do IndexedDB, sincronização, telemetria ou PWA offline. O motor exige H quando existe logótipo; o editor pede uma acção explícita para alterar este nível. A transparência usa `transparent: true` conforme schema e motor.
 
-Limitações desta entrega: validação integral do Gateway e motor, Playwright nos seis viewports e motores alternativos, auditoria de contraste/zoom e leitura independentes pendentes. Tradução com dicionário inicial: revisar mensagens dinâmicas. Arrasto dos pontos, alfa no fundo e histórico múltiplo/lista implementados mas ainda não verificados sistematicamente. Filtros por categoria, desfazer e fluxo mobile avançado não estão completos. Não declarar fase concluída.
+Redesign: navegação destacada e SVG originais, cartões numerados, preview compacto, opções lado a lado, filtros por categoria de presets locais, desfazer aplicação de preset/reposição de estilo (até 20 estados em memória). Não inclui imagens ilustrativas da referência.
+
+Limitações desta entrega: validação integral do Gateway e motor, Playwright nos seis viewports e motores alternativos, auditoria de contraste/zoom e leitura independentes pendentes. Tradução com dicionário inicial: revisar todas as mensagens dinâmicas. Arrasto dos pontos, alfa no fundo e histórico múltiplo/lista ainda não verificados sistematicamente. Desfazer não abrange cada edição manual; fluxo mobile avançado pendente. Não declarar fase concluída.

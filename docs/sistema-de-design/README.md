@@ -1,6 +1,6 @@
 # Sistema de design - conceito B
 
-Identidade moderna e expressiva, violeta/índigo, superfícies suaves e cantos arredondados. Tokens claros/escuros implementados no editor Web em `apps/web/css/tokens.css`; Portal/Android ainda planeados, validação integral Web pendente.
+Identidade moderna e expressiva, violeta/índigo, superfícies suaves e cantos arredondados. Tokens claros/escuros implementados no editor Web em `apps/web/css/tokens.css` e complementados em `redesign.css` (fundo escuro #17121F, superfície #241D31, cartões de raio 20 px). O portal documental partilha a identidade cromática sem depender dos assets do editor. Validação integral Web pendente.
 
 | Token | Claro | Escuro |
 |---|---|---|

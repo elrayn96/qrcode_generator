@@ -1,6 +1,6 @@
 # Directrizes UI/UX
 
-Estado: editor web em implementação na fase 6 (`apps/web`), com rotas, oito formulários, temas, personalização, adaptador Gateway e histórico local. A aceitação integral ainda depende dos critérios de validação da fase 6. Portal e Android permanecem planeados.
+Estado: editor web em implementação na fase 6 (`apps/web`), com rotas, oito formulários, temas, personalização, adaptador Gateway e histórico local. O redesign introduz navegação destacada, cartões numerados, acordeões com ícones e preview compacto. A aceitação integral depende dos critérios de validação. O portal documental independente encontra-se em `apps/developers`; Android é tratado separadamente.
 
 Aplicar Lei de Jakob: padrões familiares de Instagram, YouTube, e-Mola e Super Movitel como referências, sem copiar marcas. Navegação inferior Android: Início, Modelos, Criar (centro destacado), Histórico, Perfil (preferências locais). Ícones com rótulos e estado seleccionado. Respeitar áreas seguras e gesto nativo de voltar. Pull-to-refresh apenas em conteúdo actualizável; deslizar entre abas relacionadas, sempre com alternativa visível. Bottom sheets para opções contextuais; pressão prolongada suplementar. Preservar edição ao navegar; confirmar eliminação e perda de alterações.
 
