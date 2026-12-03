@@ -36,6 +36,7 @@ class QrGatewayTest {
 
     @Test fun exportSvgReturnsActualBytes() = runTest {
         MockWebServer().use { server ->
+            server.start()
             server.enqueue(MockResponse.Builder().code(200).addHeader("Content-Type", "image/svg+xml").body(svg).build())
             val client = HttpQrGateway(server.url("/").toString(), true)
             val result = client.render(input, QrFormat.SVG, false)
@@ -46,6 +47,7 @@ class QrGatewayTest {
 
     @Test fun handlesHttpAndWrongMime() = runTest {
         MockWebServer().use { server ->
+            server.start()
             server.enqueue(MockResponse.Builder().code(429).body("quota").build())
             server.enqueue(MockResponse.Builder().code(200).addHeader("Content-Type", "text/html").body("wrong").build())
             val client = HttpQrGateway(server.url("/").toString(), true)

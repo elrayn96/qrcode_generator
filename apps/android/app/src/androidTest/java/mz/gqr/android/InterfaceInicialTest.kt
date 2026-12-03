@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 
@@ -28,10 +29,13 @@ class InterfaceInicialTest {
     fun abreEditorEConservaTipo() {
         compose.onNodeWithText("Wi-Fi").performClick()
         compose.onNodeWithText("Criar").assertIsSelected()
-        compose.onNodeWithText("Este tipo ainda não está disponível.").assertIsDisplayed()
+        compose.onNodeWithText("Nome da rede Wi-Fi").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Mostrar palavra-passe").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Ocultar palavra-passe").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ocultar palavra-passe").performClick()
         compose.onNodeWithText("Início").performClick()
         compose.onNodeWithText("Criar").performClick()
-        compose.onNodeWithText("Este tipo ainda não está disponível.").assertIsDisplayed()
+        compose.onNodeWithText("Nome da rede Wi-Fi").performScrollTo().assertIsDisplayed()
     }
 
     @Test
