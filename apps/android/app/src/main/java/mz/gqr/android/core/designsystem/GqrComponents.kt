@@ -1,6 +1,7 @@
 package mz.gqr.android.core.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,11 +23,14 @@ fun GqrIcon(resource: Int, modifier: Modifier = Modifier, description: String? =
 @Composable
 fun GqrQrIllustration(modifier: Modifier = Modifier, brandMark: Boolean = false) {
     Box(
-        modifier.background(if (brandMark) BrandPurple else Color.White, RoundedCornerShape(12.dp)),
+        modifier.background(Color.White, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
-        GqrIcon(R.drawable.ic_qr_code, Modifier.size(if (brandMark) 26.dp else 60.dp),
-            tint = if (brandMark) BrandOnPurple else BrandPurple)
+        if (brandMark) {
+            Image(painterResource(R.drawable.genqr_brand_symbol), contentDescription = null, modifier = Modifier.size(48.dp))
+        } else {
+            GqrIcon(R.drawable.ic_qr_code, Modifier.size(60.dp), tint = BrandPurple)
+        }
     }
 }
 

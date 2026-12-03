@@ -34,6 +34,7 @@ import mz.gqr.android.core.designsystem.*
 import mz.gqr.android.feature.home.HomeScreen
 import mz.gqr.android.feature.editor.EditorScreen
 import mz.gqr.android.feature.editor.EditorViewModel
+import mz.gqr.android.feature.editor.TemplatesScreen
 import mz.gqr.android.domain.model.QrType
 
 private enum class Destination(val route: String, val label: String, val icon: Int) {
@@ -70,7 +71,10 @@ fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () ->
                 }
             }
             composable(Destination.TEMPLATES.route) {
-                DestinationPage("Modelos", "Os modelos ainda não estão disponíveis nesta versão.")
+                TemplatesScreen { style ->
+                    editor.updateStyle(style)
+                    open(Destination.CREATE)
+                }
             }
             composable(Destination.CREATE.route) {
                 EditorScreen(editor, onBack = { open(Destination.HOME) })
@@ -83,6 +87,12 @@ fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () ->
                     Text("Aparência", style = MaterialTheme.typography.titleMedium)
                     OutlinedButton(onClick = onToggleTheme) { Text(if (dark) "Activar tema claro" else "Activar tema escuro") }
                     OutlinedButton(onClick = onSystemTheme) { Text("Seguir tema do sistema") }
+                    Text("Idioma", style = MaterialTheme.typography.titleMedium)
+                    Text("Português (idioma actual da aplicação).")
+                    Text("Privacidade", style = MaterialTheme.typography.titleMedium)
+                    Text("Os rascunhos ficam em memória durante a sessão. O conteúdo é enviado ao Gateway para renderizar o QR. Não existe histórico persistente.")
+                    Text("Sobre", style = MaterialTheme.typography.titleMedium)
+                    Text("Gen QR — versão ${mz.gqr.android.BuildConfig.VERSION_NAME}")
                 }
             }
         }
