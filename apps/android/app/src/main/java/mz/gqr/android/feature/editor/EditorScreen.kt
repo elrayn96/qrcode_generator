@@ -119,21 +119,12 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit) {
             shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Conteúdo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (state.input.type.supported) {
-                    OutlinedTextField(
-                        value = state.input.value, onValueChange = editor::update,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (state.input.type == QrType.LINK) "Endereço do site" else "Texto do QR") },
-                        singleLine = state.input.type == QrType.LINK,
-                        minLines = if (state.input.type == QrType.TEXT) 3 else 1,
-                        isError = state.input.value.isNotEmpty() && validation != null,
-                        supportingText = { Text(validation ?: "Conteúdo válido") }
-                    )
-                } else {
-                    Text("Este tipo ainda não está disponível.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                ContentFields(state.input, editor)
+                Text(validation ?: "Conteúdo válido", style = MaterialTheme.typography.bodySmall,
+                    color = if (validation != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        StyleControls(state.input.style, editor::updateStyle)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -207,7 +198,7 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit) {
                 Text("Partilhar ficheiro guardado")
             }
         }
-        Text("Nesta iteração: Link e Texto, tamanho de exportação 1024 px, margem 4 e correcção M. Personalização avançada pendente.",
+        Text("A leitura do QR depende do contraste e do conteúdo. Gradientes, olhos, logótipos e molduras ainda estão pendentes.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

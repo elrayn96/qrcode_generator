@@ -10,8 +10,10 @@ import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.json.*
 import mz.gqr.android.domain.model.QrFormat
 import mz.gqr.android.domain.model.QrInput
+import mz.gqr.android.domain.model.QrStyle
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
@@ -23,6 +25,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 data class QrImage(val format: QrFormat, val bytes: ByteArray)
+data class QrTemplate(val id: String, val name: String, val style: QrStyle)
 class GatewayException(message: String) : IOException(message)
 
 interface QrGateway {
@@ -39,6 +42,35 @@ class HttpQrGateway(
         .build()
 ) : QrGateway {
     private val base = validatedBase(baseUrl, allowLocalHttp)
+
+    suspend fun templates(): List<QrTemplate> {
+        val url = base ?: throw GatewayException("Configura um endereço válido do Gateway.")
+        val request = Request.Builder().url(url.newBuilder().addPathSegments("v1/templates").build())
+            .header("Accept", "application/json").build()
+        return suspendCancellableCoroutine { continuation ->
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (continuation.isActive) continuation.resumeWithException(GatewayException("Não foi possível obter os modelos."))
+                }
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        val result = response.use {
+                            if (!it.isSuccessful) throw GatewayException(httpError(it.code))
+                            val body = it.body
+                            if (body.contentType()?.subtype != "json" || body.source().request(262145))
+                                throw GatewayException("Resposta de modelos inválida.")
+                            parseTemplates(body.string())
+                        }
+                        if (continuation.isActive) continuation.resume(result)
+                    } catch (e: Exception) {
+                        if (continuation.isActive) continuation.resumeWithException(GatewayException(e.message ?: "Modelos indisponíveis."))
+                    }
+                }
+            })
+        }
+    }
 
     override suspend fun render(input: QrInput, format: QrFormat, preview: Boolean): QrImage {
         val url = base ?: throw GatewayException("Configura um endereço válido do Gateway.")
@@ -84,6 +116,25 @@ class HttpQrGateway(
     }
 
     companion object {
+        internal fun parseTemplates(raw: String): List<QrTemplate> =
+            Json.parseToJsonElement(raw).jsonArray.take(100).mapNotNull { item ->
+                runCatching {
+                    val obj = item.jsonObject
+                    val style = obj.getValue("style").jsonObject
+                    val modules = style["modules"]?.jsonObject ?: JsonObject(emptyMap())
+                    val background = style["background"]?.jsonObject ?: JsonObject(emptyMap())
+                    require(style.keys.all { it in setOf("modules", "background") })
+                    require(modules.keys.all { it in setOf("shape", "color") })
+                    require(background.keys.all { it == "color" })
+                    val parsed = QrStyle(
+                        foreground = modules["color"]?.jsonPrimitive?.content ?: "#000000",
+                        background = background["color"]?.jsonPrimitive?.content ?: "#FFFFFF",
+                        shape = modules["shape"]?.jsonPrimitive?.content ?: "square"
+                    )
+                    require(parsed.error() == null)
+                    QrTemplate(obj.getValue("id").jsonPrimitive.content, obj.getValue("name").jsonPrimitive.content, parsed)
+                }.getOrNull()
+            }
         internal fun validatedBase(raw: String, allowLocalHttp: Boolean): HttpUrl? {
             val url = raw.toHttpUrlOrNull() ?: return null
             if (url.username.isNotEmpty() || url.password.isNotEmpty() ||

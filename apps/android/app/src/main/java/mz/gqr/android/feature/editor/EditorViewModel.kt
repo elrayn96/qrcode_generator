@@ -15,6 +15,7 @@ import mz.gqr.android.data.remote.QrImage
 import mz.gqr.android.domain.model.QrFormat
 import mz.gqr.android.domain.model.QrInput
 import mz.gqr.android.domain.model.QrType
+import mz.gqr.android.domain.model.QrStyle
 
 data class EditorState(
     val input: QrInput = QrInput(),
@@ -28,7 +29,7 @@ data class EditorState(
 class EditorViewModel(private val gateway: QrGateway = HttpQrGateway(BuildConfig.GATEWAY_URL, BuildConfig.DEBUG)) : ViewModel() {
     private val _state = MutableStateFlow(EditorState())
     val state = _state.asStateFlow()
-    private val drafts = mutableMapOf<QrType, String>()
+    private val drafts = mutableMapOf<QrType, QrInput>()
     private var previewJob: Job? = null
     private var exportJob: Job? = null
     private var revision = 0L
@@ -39,15 +40,22 @@ class EditorViewModel(private val gateway: QrGateway = HttpQrGateway(BuildConfig
 
     fun selectType(type: QrType) {
         if (type == _state.value.input.type) return
-        change(QrInput(type, drafts[type].orEmpty()))
+        val current = _state.value.input
+        change((drafts[type] ?: QrInput(type)).copy(style = current.style))
     }
     fun update(value: String) {
         val current = _state.value.input
         if (current.value == value) return
-        drafts[current.type] = value
         change(current.copy(value = value))
     }
+    fun updateField(key: String, value: String) {
+        val current = _state.value.input
+        val fields = current.fields + (key to value)
+        change(current.copy(fields = if (key == "security" && value == "nopass") fields - "password" else fields))
+    }
+    fun updateStyle(style: QrStyle) = change(_state.value.input.copy(style = style))
     private fun change(input: QrInput) {
+        drafts[input.type] = input
         revision++
         previewJob?.cancel()
         exportJob?.cancel()
