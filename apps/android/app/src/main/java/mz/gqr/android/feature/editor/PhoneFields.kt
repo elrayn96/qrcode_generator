@@ -20,6 +20,7 @@ import mz.gqr.android.R
 import mz.gqr.android.core.designsystem.GqrIcon
 import mz.gqr.android.domain.model.PhoneInput
 import mz.gqr.android.domain.model.QrInput
+import mz.gqr.android.domain.model.ContactValidation
 import java.util.Locale
 
 internal data class CallingCountry(val iso: String, val code: String) {
@@ -44,10 +45,13 @@ internal fun PhoneFields(input: QrInput, editor: EditorViewModel) {
     var picker by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     fun update(raw: String, selected: CallingCountry = country, allowSpecial: Boolean = special) {
-        val structural = PhoneInput.normalize(raw)
-        val wire = if (structural == null) null else if (allowSpecial && !structural.startsWith("+")) structural
-            else PhoneNumberUtils.formatNumberToE164(structural, selected.iso)
-        editor.updatePhone(raw, wire, selected.iso, allowSpecial)
+        if (raw.any { it !in "0123456789+() .-" } || raw.count { it == '+' } > 1 || ('+' in raw && !raw.startsWith("+"))) {
+            notice = "Utiliza apenas caracteres telefónicos válidos."
+            return
+        }
+        val checked = ContactValidation.phone(raw, selected.iso, allowSpecial)
+        notice = checked.message
+        editor.updatePhone(checked.national, checked.wire, checked.region, allowSpecial && !raw.startsWith("+"))
     }
     val contact = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -60,19 +64,13 @@ internal fun PhoneFields(input: QrInput, editor: EditorViewModel) {
             if (number.isNullOrBlank()) notice = "Não foi possível obter o número seleccionado."
             else {
                 notice = null
-                val normalized = PhoneInput.normalize(number)
-                val matched = if (normalized?.startsWith("+") == true) {
-                    val candidates = countries.filter { normalized.startsWith("+${it.code}") }
-                    val longest = candidates.maxOfOrNull { it.code.length }
-                    val exact = candidates.filter { it.code.length == longest }
-                    exact.firstOrNull { it.iso == country.iso } ?: exact.singleOrNull()
-                } else null
-                update(number, matched ?: country)
+                update(number, country, false)
             }
         }
     }
     OutlinedTextField(input.value, { update(it) }, Modifier.fillMaxWidth(),
         label = { Text("Número de telefone") }, singleLine = true,
+        isError = input.value.isNotBlank() && input.phoneWire == null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         leadingIcon = {
             TextButton(onClick = { picker = true }, modifier = Modifier.heightIn(min = 48.dp),

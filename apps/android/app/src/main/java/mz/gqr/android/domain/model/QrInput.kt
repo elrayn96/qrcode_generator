@@ -29,22 +29,28 @@ data class QrStyle(val foreground: String = "#000000", val background: String = 
     val innerEyeShape: String? = null, val innerEyeColor: String? = null,
     val logoScale: Double = 0.15, val logoPadding: Int = 1,
     val frameColor: String? = null, val frameLabel: String = "", val frameTextColor: String = "#FFFFFF",
-    val framePosition: String = "bottom", val framePadding: Int = 4) {
+    val framePosition: String = "bottom", val framePadding: Int = 4,
+    val logoMime: String = "image/png", val logoName: String? = null,
+    val extraGradientColors: List<String> = emptyList(), val gradientEnabled: Boolean? = null) {
+    fun usesGradient(): Boolean = gradientEnabled ?: (gradientEnd != null)
+    fun gradientColors(): List<String> = listOf(foreground) + listOfNotNull(gradientMiddle) + extraGradientColors + listOfNotNull(gradientEnd)
     fun error(): String? = if (!Regex("#[0-9a-fA-F]{6}").matches(foreground) ||
         !Regex("#[0-9a-fA-F]{6}").matches(background) || foreground.equals(background, true) ||
         shape !in listOf("square", "rounded", "dots") || size !in 128..2048 ||
         margin !in 4..32 || correction !in listOf("L", "M", "Q", "H") ||
-        (gradientEnd != null && (!Regex("#[0-9a-fA-F]{6}").matches(gradientEnd) || gradientEnd.equals(background, true))) ||
+        (usesGradient() && (gradientEnd == null || !Regex("#[0-9a-fA-F]{6}").matches(gradientEnd) || gradientEnd.equals(background, true))) ||
         gradientAngle !in 0..360 || (eyeShape != null && eyeShape !in listOf("square", "rounded", "dots")) ||
         (eyeColor != null && (!Regex("#[0-9a-fA-F]{6}").matches(eyeColor) || eyeColor.equals(background, true))) ||
         gradientType !in listOf("linear", "radial") ||
+        extraGradientColors.size > 6 || (usesGradient() && (gradientColors().size !in 2..8 ||
+            gradientColors().any { !Regex("#[0-9a-fA-F]{6}").matches(it) })) ||
         (gradientMiddle != null && !Regex("#[0-9a-fA-F]{6}").matches(gradientMiddle)) ||
         (innerEyeShape != null && innerEyeShape !in listOf("square","rounded","dots")) ||
         (innerEyeColor != null && (!Regex("#[0-9a-fA-F]{6}").matches(innerEyeColor) || innerEyeColor.equals(background, true))) ||
         logoScale !in 0.05..0.2 || logoPadding !in 0..4 ||
         (frameColor != null && (!Regex("#[0-9a-fA-F]{6}").matches(frameColor) || !Regex("#[0-9a-fA-F]{6}").matches(frameTextColor) ||
             frameLabel.codePointCount(0, frameLabel.length) > 80 || framePosition !in listOf("top","bottom") || framePadding !in 0..16)) ||
-        (logoBase64 != null && (correction != "H" || logoBase64.length !in 1..699052))) "Verifica as opções de estilo." else null
+        (logoBase64 != null && (correction != "H" || logoBase64.length !in 1..699052 || logoMime !in listOf("image/png", "image/jpeg")))) "Verifica as opções de estilo." else null
 }
 
 data class QrInput(val type: QrType = QrType.LINK, val value: String = "",
@@ -53,14 +59,13 @@ data class QrInput(val type: QrType = QrType.LINK, val value: String = "",
     val security: String get() = fields["security"] ?: "WPA"
     val normalized: String get() = if (type == QrType.LINK) SmartLink.normalize(value).orEmpty() else value
     val phoneWire: String? get() {
-        val raw = PhoneInput.normalize(value) ?: return null
-        return if (fields.containsKey("phoneWire")) PhoneInput.normalize(field("phoneWire")) else raw
+        return ContactValidation.phone(value, field("country").ifBlank { "MZ" }, field("special") == "true").wire
     }
     fun error(): String? {
         style.error()?.let { return it }
         fun valid(s: String, max: Int, required: Boolean = false) =
             (!required || s.isNotBlank()) && s.codePointCount(0, s.length) <= max
-        fun email(s: String) = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(s)
+        fun email(s: String) = ContactValidation.email(s) != null
         fun phone(s: String) = valid(s, 40, true) && PhoneInput.normalize(s) != null
         when (type) {
             QrType.WIFI -> return if (!valid(value, 32, true) || security !in listOf("WPA", "WEP", "nopass") ||
@@ -107,8 +112,8 @@ data class QrInput(val type: QrType = QrType.LINK, val value: String = "",
                         if (security != "nopass") put("password", field("password"))
                         put("hidden", field("hidden") == "true")
                     }
-                    QrType.CONTACT -> { put("name", value); optional("phone"); optional("email"); optional("organization") }
-                    QrType.EMAIL -> { put("address", value); optional("subject"); optional("body") }
+                    QrType.CONTACT -> { put("name", value); optional("phone"); ContactValidation.email(field("email"))?.let { put("email", it) }; optional("organization") }
+                    QrType.EMAIL -> { put("address", ContactValidation.email(value)!!); optional("subject"); optional("body") }
                     QrType.SMS -> { put("phone", phoneWire!!); optional("message") }
                     QrType.PHONE -> put("phone", phoneWire!!)
                     QrType.LOCATION -> { put("latitude", value.toDouble()); put("longitude", field("longitude").toDouble()) }
@@ -123,13 +128,13 @@ data class QrInput(val type: QrType = QrType.LINK, val value: String = "",
             putJsonObject("style") {
                 putJsonObject("modules") {
                     put("shape", style.shape)
-                    val end = style.gradientEnd
-                    if (end == null) put("color", style.foreground) else putJsonObject("gradient") {
+                    if (!style.usesGradient()) put("color", style.foreground) else putJsonObject("gradient") {
                         put("type", style.gradientType); if (style.gradientType == "linear") put("angle", style.gradientAngle)
                         putJsonArray("stops") {
-                            addJsonObject { put("position", 0.0); put("color", style.foreground) }
-                            style.gradientMiddle?.let { middle -> addJsonObject { put("position", 0.5); put("color", middle) } }
-                            addJsonObject { put("position", 1.0); put("color", end) }
+                            val colors = style.gradientColors()
+                            colors.forEachIndexed { index, color ->
+                                addJsonObject { put("position", index.toDouble() / (colors.size - 1)); put("color", color) }
+                            }
                         }
                     }
                 }
@@ -144,7 +149,7 @@ data class QrInput(val type: QrType = QrType.LINK, val value: String = "",
                 }
                 putJsonObject("background") { put("color", style.background) }
                 style.logoBase64?.let { logo ->
-                    putJsonObject("logo") { put("mediaType", "image/png"); put("base64", logo); put("scale", style.logoScale); put("padding", style.logoPadding) }
+                    putJsonObject("logo") { put("mediaType", style.logoMime); put("base64", logo); put("scale", style.logoScale); put("padding", style.logoPadding) }
                 }
                 style.frameColor?.let { color ->
                     putJsonObject("frame") {
