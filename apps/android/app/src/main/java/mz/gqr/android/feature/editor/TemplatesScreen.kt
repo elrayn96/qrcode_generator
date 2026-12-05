@@ -65,9 +65,7 @@ fun TemplatesScreen(onApply: (QrStyle) -> Unit) {
     val context = LocalContext.current
     val gateway = remember { HttpQrGateway(BuildConfig.GATEWAY_URL, BuildConfig.DEBUG) }
     val local = remember {
-        curated(context.resources.openRawResource(R.drawable.genqr_brand_symbol).use {
-            android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)
-        })
+        curated(mz.gqr.android.core.designsystem.brandLogoBase64(context))
     }
     val limiter = remember { Semaphore(2) }
     var attempt by remember { mutableIntStateOf(0) }

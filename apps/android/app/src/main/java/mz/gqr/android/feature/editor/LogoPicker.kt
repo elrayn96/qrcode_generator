@@ -114,7 +114,7 @@ internal fun LogoControls(style: QrStyle, change: (QrStyle) -> Unit) {
             Text(if (style.logoBase64 == null) "Escolher" else "Substituir")
         }
         TextButton(onClick = {
-            val logo = context.resources.openRawResource(R.drawable.genqr_brand_symbol).use { Base64.encodeToString(it.readBytes(), Base64.NO_WRAP) }
+            val logo = mz.gqr.android.core.designsystem.brandLogoBase64(context)
             change(style.copy(logoBase64 = logo, logoMime = "image/png", logoName = "Gen QR", correction = "H"))
         }, enabled = !loading) { Text("Gen QR") }
         TextButton(onClick = { change(style.copy(logoBase64 = null, logoName = null, logoMime = "image/png")) },
