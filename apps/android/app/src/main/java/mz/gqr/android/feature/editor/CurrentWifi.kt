@@ -67,9 +67,10 @@ internal fun CurrentWifi(editor: EditorViewModel) {
         if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true) fill()
         else message = "Permissão recusada. Podes preencher a rede manualmente."
     }
-    OutlinedButton(onClick = {
+    FilledTonalButton(onClick = {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) fill()
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }, enabled = connected) { Text("Utilizar a rede Wi-Fi actual") }
+    if (!connected) Text("Liga-te a uma rede Wi-Fi para preencher o nome automaticamente.", style = MaterialTheme.typography.bodySmall)
     message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
