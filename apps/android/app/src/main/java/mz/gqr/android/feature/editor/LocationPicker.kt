@@ -26,6 +26,17 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.Alignment
+import org.maplibre.android.MapLibre
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.Style
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.camera.CameraUpdateFactory
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import java.io.ByteArrayInputStream
@@ -96,55 +107,60 @@ internal fun LocationPicker(initial: MapPoint?, onCancel: () -> Unit, onConfirm:
     var message by remember { mutableStateOf<String?>(null) }
     var searching by remember { mutableStateOf(false) }
     var locating by remember { mutableStateOf(false) }
-    val web = remember {
-        WebView(context).apply {
-            settings.javaScriptEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.domStorageEnabled = false
-            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            settings.setSupportMultipleWindows(false)
-            settings.userAgentString = "GenQR/0.1 (https://github.com/elrayn96/qrcode_generator)"
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                    val url = request.url
-                    if (url.scheme == "https" && url.host == MapOrigin.host && url.port == -1 &&
-                        url.query == null && request.method == "GET") {
-                        val file = MapOrigin.asset(url.path.orEmpty())
-                        if (file != null) {
-                            val mime = when { file.endsWith(".html") -> "text/html"; file.endsWith(".js") -> "application/javascript"
-                                file.endsWith(".css") -> "text/css"; else -> "image/png" }
-                            return WebResourceResponse(mime, if (mime == "image/png") null else "UTF-8", context.assets.open("map/$file"))
-                        }
-                    }
-                    if (!request.isForMainFrame && url.scheme == "https" && url.host == "tile.openstreetmap.org" &&
-                        url.port == -1 && url.query == null && request.method == "GET" && MapOrigin.tile(url.path.orEmpty())) return null
-                    return WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
-                }
-                override fun onPageFinished(view: WebView, url: String) {
-                    if (url == MapOrigin.page) {
-                        view.evaluateJavascript("typeof window.gqrCenter === 'function' && typeof window.gqrResize === 'function'") { result ->
-                            ready = result == "true"
-                            if (ready) {
-                                view.evaluateJavascript("window.gqrResize();window.gqrMove(${point.lat},${point.lon})", null)
-                            } else message = "Não foi possível inicializar o mapa. Usa coordenadas manuais."
-                        }
-                    }
-                }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var nativeMap by remember { mutableStateOf<MapLibreMap?>(null) }
+    var loadingMap by remember { mutableStateOf(true) }
+    var mapFailed by remember { mutableStateOf(false) }
+    val mapView = remember(context) {
+        MapLibre.getInstance(context.applicationContext)
+        MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply { onCreate(null) }
+    }
+    DisposableEffect(mapView, lifecycle) {
+        var started = false
+        var resumed = false
+        fun sync() {
+            val state = lifecycle.currentState
+            if (state.isAtLeast(Lifecycle.State.STARTED) && !started) { mapView.onStart(); started = true }
+            if (state.isAtLeast(Lifecycle.State.RESUMED) && !resumed) { mapView.onResume(); resumed = true }
+            if (!state.isAtLeast(Lifecycle.State.RESUMED) && resumed) { mapView.onPause(); resumed = false }
+            if (!state.isAtLeast(Lifecycle.State.STARTED) && started) { mapView.onStop(); started = false }
+        }
+        val observer = LifecycleEventObserver { _, _ -> sync() }
+        lifecycle.addObserver(observer); sync()
+        mapView.addOnDidFailLoadingMapListener {
+            loadingMap = false
+            ready = false
+            mapFailed = true
+            if (mz.gqr.android.BuildConfig.DEBUG) android.util.Log.w("GqrMap", "MapLibre: loading failed")
+            message = "Mapa indisponível. Verifica a Internet ou introduz coordenadas manualmente."
+        }
+        mapView.getMapAsync { map ->
+            nativeMap = map
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.lat.coerceIn(-85.0, 85.0), point.lon), 13.0))
+            map.addOnCameraIdleListener {
+                map.cameraPosition.target?.let { point = MapPoint(it.latitude, it.longitude.coerceIn(-180.0,180.0)) }
             }
-            addOnLayoutChangeListener { view, l, t, r, b, oldL, oldT, oldR, oldB ->
-                if (r-l > 0 && b-t > 0 && (r-l != oldR-oldL || b-t != oldB-oldT)) {
-                    (view as WebView).post { view.evaluateJavascript("window.gqrResize && window.gqrResize()", null) }
-                }
+            map.addOnMapClickListener { selected ->
+                map.animateCamera(CameraUpdateFactory.newLatLng(selected))
+                true
             }
-            loadUrl(MapOrigin.page)
+            map.setStyle(Style.Builder().fromUri("https://tiles.openfreemap.org/styles/liberty")) {
+                ready = true
+                loadingMap = false
+                mapFailed = false
+                if (mz.gqr.android.BuildConfig.DEBUG) android.util.Log.d("GqrMap", "MapLibre: style loaded")
+            }
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            if (resumed) mapView.onPause()
+            if (started) mapView.onStop()
+            mapView.onDestroy()
         }
     }
-    DisposableEffect(web) { onDispose { web.stopLoading(); web.destroy() } }
     fun move(p: MapPoint) {
         if (!p.valid || !ready) return
-        web.evaluateJavascript("window.gqrMove(${p.lat},${p.lon})", null)
+        nativeMap?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.lat.coerceIn(-85.0,85.0), p.lon),15.0))
         address = null
     }
     fun locate() {
@@ -163,18 +179,7 @@ internal fun LocationPicker(initial: MapPoint?, onCancel: () -> Unit, onConfirm:
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) locate() else message = "Permissão recusada. Podes continuar a seleccionar no mapa."
     }
-    suspend fun readPoint(): MapPoint? = suspendCancellableCoroutine { continuation ->
-        web.evaluateJavascript("window.gqrCenter ? window.gqrCenter() : null") { raw ->
-            val p = runCatching { JSONArray(raw).let { MapPoint(it.getDouble(0), it.getDouble(1)) } }.getOrNull()
-            if (continuation.isActive) continuation.resume(p?.takeIf { it.valid })
-        }
-    }
-    LaunchedEffect(ready) {
-        while (ready) {
-            readPoint()?.let { point = it }
-            delay(400)
-        }
-    }
+    fun readPoint(): MapPoint? = nativeMap?.cameraPosition?.target?.let { MapPoint(it.latitude, it.longitude.coerceIn(-180.0,180.0)) }?.takeIf { it.valid }
     LaunchedEffect(point) {
         address = null
         delay(900)
@@ -210,11 +215,22 @@ internal fun LocationPicker(initial: MapPoint?, onCancel: () -> Unit, onConfirm:
                         }) { Text(result.getAddressLine(0) ?: result.featureName ?: "Local encontrado") }
                     }
                 }
-                AndroidView(factory = { web }, modifier = Modifier.weight(1f).fillMaxWidth().heightIn(min = 180.dp))
+                Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 180.dp)) {
+                    AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+                    if (ready) mz.gqr.android.core.designsystem.GqrIcon(mz.gqr.android.R.drawable.ic_location,
+                        Modifier.align(Alignment.Center).size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                    if (loadingMap) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    if (mapFailed) Button(onClick = {
+                        loadingMap = true; mapFailed = false; message = null
+                        nativeMap?.setStyle(Style.Builder().fromUri("https://tiles.openfreemap.org/styles/liberty")) {
+                            ready = true; loadingMap = false
+                        }
+                    }, modifier = Modifier.align(Alignment.Center)) { Text("Tentar novamente") }
+                }
                 message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 Text(address ?: "Endereço indisponível", style = MaterialTheme.typography.bodyMedium)
                 Text(String.format(Locale.ROOT, "%.6f, %.6f", point.lat, point.lon))
-                Text("© OpenStreetMap contributors · openstreetmap.org/copyright", style = MaterialTheme.typography.labelSmall)
+                Text("OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors", style = MaterialTheme.typography.labelSmall)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onCancel) { Text("Cancelar") }
                     Button(onClick = { scope.launch { readPoint()?.let(onConfirm) ?: run { message = "Escolhe um ponto válido." } } },
