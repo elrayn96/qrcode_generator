@@ -14,6 +14,25 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorViewModelTest {
+    @Test fun contactPhoneEditKeepsNameAndOtherFields() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val editor = EditorViewModel(object : QrGateway {
+                override suspend fun render(input: QrInput, format: QrFormat, preview: Boolean) =
+                    QrImage(format, byteArrayOf(1))
+            })
+            editor.preferences(false, 1024)
+            editor.selectType(QrType.CONTACT)
+            editor.update("Ana")
+            editor.updateField("email", "ana@example.com")
+            editor.updatePhone("912345678", "+351912345678", "PT", false)
+            assertEquals("Ana", editor.state.value.input.value)
+            assertEquals("ana@example.com", editor.state.value.input.field("email"))
+            assertEquals("+351912345678", editor.state.value.input.phoneWire)
+            editor.updatePhone("", null, "PT", false)
+            assertNull(editor.state.value.input.error())
+        } finally { Dispatchers.resetMain() }
+    }
     @Test fun phoneEditKeepsSmsAndManualPreviewDoesNotRequest() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
