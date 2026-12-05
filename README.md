@@ -160,6 +160,7 @@ A branch `main` representa a linha estável. Criar branches temporárias por act
 | `feat/contratos-api` | OpenAPI público e interno |
 | `feat/motor-geracao-qr` | Motor Python |
 | `feat/api-gateway` | Gateway Go |
+| `feat/website` | Website público GQR (fase 6) |
 
 Exemplo: `feat: implementar geração de códigos QR estáticos`. Versionamento semântico na série 0.x durante o desenvolvimento inicial.
 
@@ -170,7 +171,8 @@ Exemplo: `feat: implementar geração de códigos QR estáticos`. Versionamento 
 - [x] Bootstrap do monorepo e contratos OpenAPI.
 - [x] Motor Python (fase 4), Gateway Go e adaptadores Firebase (fase 5, implementação).
 - [x] Validação funcional, concorrência, cobertura global, benchmarks e integração Firebase da fase 5.
-- [ ] Website, portal e Android; desenvolvimento com mocks quando aplicável.
+- [ ] Website (fase 6): implementação inicial, aceitação e testes reais pendentes; [execução e limitações](apps/web/README.md).
+- [ ] Portal e Android; desenvolvimento com mocks quando aplicável.
 - [ ] Testes integrados, carga, demonstração local e release.
 
 ## Implementação actual e validação
