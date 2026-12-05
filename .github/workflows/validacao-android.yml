@@ -46,14 +46,19 @@ jobs:
             apps/android/gradle.properties
             apps/android/gradle/wrapper/gradle-wrapper.properties
 
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          accept-android-sdk-licenses: 'true'
+
       - name: Verificar Wrapper e SDK
         run: |
           java -version
           echo 'b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
-          # sdkmanager termina normalmente antes de yes (SIGPIPE).
-          # Preservar o código de saída do sdkmanager, não o de yes.
-          (set +o pipefail; yes | sdkmanager --licenses)
-          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          sdkmanager --version
+          test -d "${ANDROID_HOME}/platforms/android-36"
+          test -d "${ANDROID_HOME}/build-tools/36.0.0"
           bash ./gradlew --version
 
       - name: Compilar Debug
