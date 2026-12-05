@@ -36,6 +36,7 @@ import mz.gqr.android.feature.editor.EditorScreen
 import mz.gqr.android.feature.editor.EditorViewModel
 import mz.gqr.android.feature.editor.TemplatesScreen
 import mz.gqr.android.domain.model.QrType
+import mz.gqr.android.core.preferences.*
 
 private enum class Destination(val route: String, val label: String, val icon: Int) {
     HOME("home", "Início", R.drawable.ic_home),
@@ -46,10 +47,12 @@ private enum class Destination(val route: String, val label: String, val icon: I
 }
 
 @Composable
-fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () -> Unit) {
+fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () -> Unit,
+    prefs: AppPreferences, store: LocalPreferences) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val editor: EditorViewModel = viewModel()
+    LaunchedEffect(prefs.automaticPreview, prefs.size) { editor.preferences(prefs.automaticPreview, prefs.size) }
     fun open(destination: Destination) {
         if (entry?.destination?.route == destination.route) return
         nav.navigate(destination.route) {
@@ -65,35 +68,30 @@ fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () ->
         NavHost(nav, startDestination = Destination.HOME.route,
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             composable(Destination.HOME.route) {
-                HomeScreen(dark, onToggleTheme) { selected ->
-                    editor.selectType(if (selected == "Wi-Fi") QrType.WIFI else QrType.LINK)
+                HomeScreen(dark, onToggleTheme, onCreate = { selected ->
+                    editor.selectType(when (selected) { "Wi-Fi" -> QrType.WIFI; "Texto" -> QrType.TEXT; "Localização" -> QrType.LOCATION; else -> QrType.LINK })
                     open(Destination.CREATE)
-                }
+                }, onModels = { open(Destination.TEMPLATES) }, onHistory = { open(Destination.HISTORY) },
+                    recentCount = prefs.history.size)
             }
             composable(Destination.TEMPLATES.route) {
                 TemplatesScreen { style ->
-                    editor.updateStyle(style)
+                    editor.updateStyle(style.copy(size = prefs.size))
                     open(Destination.CREATE)
                 }
             }
             composable(Destination.CREATE.route) {
-                EditorScreen(editor, onBack = { open(Destination.HOME) })
+                EditorScreen(editor, onBack = { open(Destination.HOME) }, preferredFormat = prefs.format,
+                    historyEnabled = prefs.historyEnabled, onAddHistory = { input, id, file, thumb -> store.add(input, id, file, thumb) })
             }
             composable(Destination.HISTORY.route) {
-                DestinationPage("Histórico", "O histórico de códigos QR ainda não está implementado.")
+                HistoryScreen(prefs, store, onReuse = { entry ->
+                    editor.restore(entry.type, entry.content, entry.style, entry.id)
+                    open(Destination.CREATE)
+                })
             }
             composable(Destination.PROFILE.route) {
-                DestinationPage("Perfil", "Preferências locais. Ainda não existem contas ou autenticação nesta aplicação.") {
-                    Text("Aparência", style = MaterialTheme.typography.titleMedium)
-                    OutlinedButton(onClick = onToggleTheme) { Text(if (dark) "Activar tema claro" else "Activar tema escuro") }
-                    OutlinedButton(onClick = onSystemTheme) { Text("Seguir tema do sistema") }
-                    Text("Idioma", style = MaterialTheme.typography.titleMedium)
-                    Text("Português (idioma actual da aplicação).")
-                    Text("Privacidade", style = MaterialTheme.typography.titleMedium)
-                    Text("Os rascunhos ficam em memória durante a sessão. O conteúdo é enviado ao Gateway para renderizar o QR. Não existe histórico persistente.")
-                    Text("Sobre", style = MaterialTheme.typography.titleMedium)
-                    Text("Gen QR — versão ${mz.gqr.android.BuildConfig.VERSION_NAME}")
-                }
+                ProfileScreen(prefs, store)
             }
         }
     }

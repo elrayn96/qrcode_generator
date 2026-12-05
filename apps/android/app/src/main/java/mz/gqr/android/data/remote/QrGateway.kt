@@ -44,7 +44,7 @@ class HttpQrGateway(
     private val base = validatedBase(baseUrl, allowLocalHttp)
 
     suspend fun templates(): List<QrTemplate> {
-        val url = base ?: throw GatewayException("Configura um endereço válido do Gateway.")
+        val url = base ?: throw GatewayException("O serviço não está disponível.")
         val request = Request.Builder().url(url.newBuilder().addPathSegments("v1/templates").build())
             .header("Accept", "application/json").build()
         return suspendCancellableCoroutine { continuation ->
@@ -60,12 +60,12 @@ class HttpQrGateway(
                             if (!it.isSuccessful) throw GatewayException(httpError(it.code))
                             val body = it.body
                             if (body.contentType()?.subtype != "json" || body.source().request(262145))
-                                throw GatewayException("Resposta de modelos inválida.")
+                                throw GatewayException("Não foi possível apresentar os modelos.")
                             parseTemplates(body.string())
                         }
                         if (continuation.isActive) continuation.resume(result)
                     } catch (e: Exception) {
-                        if (continuation.isActive) continuation.resumeWithException(GatewayException(e.message ?: "Modelos indisponíveis."))
+                        if (continuation.isActive) continuation.resumeWithException(if (e is GatewayException) e else GatewayException("Modelos indisponíveis."))
                     }
                 }
             })
@@ -73,7 +73,7 @@ class HttpQrGateway(
     }
 
     override suspend fun render(input: QrInput, format: QrFormat, preview: Boolean): QrImage {
-        val url = base ?: throw GatewayException("Configura um endereço válido do Gateway.")
+        val url = base ?: throw GatewayException("O serviço não está disponível.")
         val request = Request.Builder()
             .url(url.newBuilder().addPathSegments(if (preview) "v1/qr/preview" else "v1/qr/generate").build())
             .header("Accept", format.mime)
@@ -86,7 +86,7 @@ class HttpQrGateway(
                 override fun onFailure(call: Call, e: IOException) {
                     if (continuation.isActive) continuation.resumeWithException(
                         GatewayException(if (e is SocketTimeoutException || e is java.io.InterruptedIOException)
-                            "O Gateway demorou demasiado a responder." else "Não foi possível ligar ao Gateway. Verifica a ligação e o endereço.")
+                            "A ligação demorou demasiado. Tenta novamente." else "Não foi possível estabelecer ligação. Tenta novamente.")
                     )
                 }
                 override fun onResponse(call: Call, response: Response) {
@@ -95,19 +95,19 @@ class HttpQrGateway(
                             if (!it.isSuccessful) throw GatewayException(httpError(it.code))
                             val body = it.body
                             val mime = body.contentType()?.let { type -> "${type.type}/${type.subtype}" }
-                            if (mime != format.mime) throw GatewayException("Formato inesperado na resposta do Gateway.")
+                            if (mime != format.mime) throw GatewayException("Formato de imagem inesperado.")
                             val limit = 32L * 1024 * 1024
                             if (body.contentLength() > limit) throw GatewayException("A imagem excede o limite permitido.")
                             val source = body.source()
                             if (source.request(limit + 1)) throw GatewayException("A imagem excede o limite permitido.")
                             val bytes = source.readByteArray()
-                            if (!validImage(format, bytes)) throw GatewayException("O Gateway devolveu uma imagem inválida.")
+                            if (!validImage(format, bytes)) throw GatewayException("Não foi possível apresentar a imagem.")
                             QrImage(format, bytes)
                         }
                         if (continuation.isActive) continuation.resume(result)
                     } catch (e: Exception) {
                         if (continuation.isActive) continuation.resumeWithException(
-                            if (e is GatewayException) e else GatewayException("Não foi possível receber a imagem do Gateway.")
+                            if (e is GatewayException) e else GatewayException("Não foi possível receber a imagem.")
                         )
                     }
                 }
@@ -150,13 +150,13 @@ class HttpQrGateway(
         }
 
         internal fun httpError(code: Int) = when (code) {
-            400, 422 -> "Conteúdo rejeitado pelo Gateway. Verifica os dados."
-            401, 403 -> "O Gateway não autorizou este pedido."
+            400, 422 -> "Verifica os dados introduzidos."
+            401, 403 -> "Não foi possível autorizar o pedido."
             413 -> "Conteúdo demasiado grande."
             415 -> "Formato não suportado."
             429 -> "Limite de pedidos atingido. Aguarda e tenta novamente."
-            503, 504 -> "Gateway temporariamente indisponível. Tenta novamente."
-            else -> "Erro do Gateway (HTTP $code)."
+            503, 504 -> "O serviço está temporariamente indisponível. Tenta novamente."
+            else -> "Não foi possível gerar o código. Tenta novamente."
         }
 
         internal fun validImage(format: QrFormat, bytes: ByteArray): Boolean {
@@ -178,7 +178,8 @@ class HttpQrGateway(
                         if (type != 0x49484452 || length != 13) return false
                         val width = data.getInt(data.position())
                         val height = data.getInt(data.position() + 4)
-                        if (width !in 1..2048 || height !in 1..2048) return false
+                        // 2048px QR + 2*16px frame + floor(2048/6) label.
+                        if (width !in 1..2080 || height !in 1..2421) return false
                         first = false
                     }
                     if (type == 0x49444154) idat = true

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
@@ -30,9 +31,32 @@ internal fun ContentFields(input: QrInput, editor: EditorViewModel) {
         QrType.SMS, QrType.PHONE -> "Número de telefone"
         QrType.LOCATION -> "Latitude"
     }
-    OutlinedTextField(input.value, editor::update, Modifier.fillMaxWidth(),
+    if (input.type == QrType.PHONE || input.type == QrType.SMS) {
+        PhoneFields(input, editor)
+    } else if (input.type == QrType.LOCATION) {
+        var map by remember { mutableStateOf(false) }
+        var manual by remember { mutableStateOf(true) }
+        Button(onClick = { map = true }, modifier = Modifier.fillMaxWidth()) {
+            GqrIcon(R.drawable.ic_location, Modifier.size(20.dp), tint = LocalContentColor.current)
+            Spacer(Modifier.width(8.dp)); Text("Seleccionar no mapa")
+        }
+        TextButton(onClick = { manual = !manual }) { Text(if (manual) "Ocultar coordenadas" else "Introduzir coordenadas manualmente") }
+        if (manual) {
+            OutlinedTextField(input.value, editor::update, Modifier.fillMaxWidth(), label = { Text("Latitude") }, singleLine = true)
+            ExtraField(input, editor, "longitude", "Longitude")
+        } else if (input.value.isNotBlank()) Text("${input.value}, ${input.field("longitude")}")
+        if (map) {
+            val lat = input.value.toDoubleOrNull()
+            val lon = input.field("longitude").toDoubleOrNull()
+            LocationPicker(if (lat != null && lon != null) MapPoint(lat, lon) else null,
+                onCancel = { map = false }, onConfirm = { editor.updateLocation(it.lat, it.lon); map = false })
+        }
+    } else OutlinedTextField(input.value, editor::update, Modifier.fillMaxWidth(),
         label = { Text(label) }, singleLine = input.type != QrType.TEXT,
         minLines = if (input.type == QrType.TEXT) 3 else 1)
+    if (input.type == QrType.LINK) SmartLink.normalize(input.value)?.takeIf { it != input.value.trim() }?.let {
+        Text("Endereço final: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+    }
     when (input.type) {
         QrType.WIFI -> {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -58,7 +82,7 @@ internal fun ContentFields(input: QrInput, editor: EditorViewModel) {
                 Checkbox(input.field("hidden") == "true", { editor.updateField("hidden", it.toString()) })
                 Text("Rede oculta")
             }
-            Text("A palavra-passe é enviada ao Gateway para gerar o QR. Usa apenas uma rede e um Gateway de confiança.",
+            Text("O código Wi-Fi partilha o acesso à rede; os dados são enviados ao serviço para criar o código.",
                 style = MaterialTheme.typography.bodySmall)
         }
         QrType.CONTACT -> {
@@ -71,7 +95,7 @@ internal fun ContentFields(input: QrInput, editor: EditorViewModel) {
             ExtraField(input, editor, "body", "Mensagem (opcional)", false)
         }
         QrType.SMS -> ExtraField(input, editor, "message", "Mensagem (opcional)", false)
-        QrType.LOCATION -> ExtraField(input, editor, "longitude", "Longitude")
+        QrType.LOCATION -> Unit
         else -> Unit
     }
 }
@@ -85,28 +109,122 @@ private fun ExtraField(input: QrInput, editor: EditorViewModel, key: String, lab
 @Composable
 internal fun StyleControls(style: QrStyle, onChange: (QrStyle) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    var section by remember { mutableStateOf("Cores") }
+    val context = LocalContext.current
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ocultar personalização" else "Personalizar QR") }
             if (expanded) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Cores", "Formas", "Logótipo", "Moldura", "Avançado").forEach { item ->
+                        FilterChip(section == item, { section = item }, label = { Text(item) })
+                    }
+                }
+                if (section == "Cores") {
                 HexField("Cor dos módulos", style.foreground) { onChange(style.copy(foreground = it)) }
                 HexField("Cor do fundo", style.background) { onChange(style.copy(background = it)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(style.gradientEnd != null, { onChange(style.copy(gradientEnd = if (it) "#183A59" else null)) })
+                    Spacer(Modifier.width(8.dp)); Text("Gradiente linear")
+                }
+                style.gradientEnd?.let { end ->
+                    HexField("Cor final", end) { onChange(style.copy(gradientEnd = it)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(style.gradientType == "linear", { onChange(style.copy(gradientType = "linear")) }, label = { Text("Linear") })
+                        FilterChip(style.gradientType == "radial", { onChange(style.copy(gradientType = "radial")) }, label = { Text("Radial") })
+                    }
+                    if (style.gradientType == "linear") {
+                        Text("Direcção: ${style.gradientAngle}°")
+                        Slider(style.gradientAngle.toFloat(), { onChange(style.copy(gradientAngle = it.toInt())) }, valueRange = 0f..360f)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(style.gradientMiddle != null, { onChange(style.copy(gradientMiddle = if (it) "#6D28D9" else null)) })
+                        Text("Terceira cor")
+                    }
+                    style.gradientMiddle?.let { middle -> HexField("Cor intermédia", middle) { onChange(style.copy(gradientMiddle = it)) } }
+                }
+                }
+                if (section == "Formas") {
                 Text("Forma dos módulos")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("square" to "Quadrada", "rounded" to "Suave", "dots" to "Pontos").forEach { (value, label) ->
                         FilterChip(style.shape == value, { onChange(style.copy(shape = value)) }, label = { Text(label) })
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(style.eyeColor != null, { onChange(style.copy(eyeColor = if (it) style.foreground else null, eyeShape = if (it) "square" else null)) })
+                    Spacer(Modifier.width(8.dp)); Text("Personalizar olhos")
+                }
+                style.eyeColor?.let { color ->
+                    HexField("Cor do olho exterior", color) { onChange(style.copy(eyeColor = it)) }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("square" to "Quadrados", "rounded" to "Suaves", "dots" to "Pontos").forEach { (shape, label) ->
+                            FilterChip(style.eyeShape == shape, { onChange(style.copy(eyeShape = shape)) }, label = { Text(label) })
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(style.innerEyeColor != null, { onChange(style.copy(innerEyeColor = if (it) style.foreground else null,
+                        innerEyeShape = if (it) "square" else null)) })
+                    Text("Olho interior independente")
+                }
+                style.innerEyeColor?.let { color ->
+                    HexField("Cor do olho interior", color) { onChange(style.copy(innerEyeColor = it)) }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("square" to "Quadrado", "rounded" to "Suave", "dots" to "Circular").forEach { (shape, label) ->
+                            FilterChip(style.innerEyeShape == shape, { onChange(style.copy(innerEyeShape = shape)) }, label = { Text(label) })
+                        }
+                    }
+                }
+                }
+                if (section == "Logótipo") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(style.logoBase64 != null, { checked ->
+                        val logo = if (checked) context.resources.openRawResource(R.drawable.genqr_brand_symbol).use {
+                            android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)
+                        } else null
+                        onChange(style.copy(logoBase64 = logo, correction = if (checked) "H" else style.correction))
+                    })
+                    Spacer(Modifier.width(8.dp)); Text("Logótipo Gen QR")
+                }
+                if (style.logoBase64 != null) {
+                    Text("Escala: ${(style.logoScale * 100).toInt()}% · confirma a leitura")
+                    Slider(style.logoScale.toFloat(), { onChange(style.copy(logoScale = it.toDouble().coerceIn(0.05,0.2))) }, valueRange = 0.05f..0.2f)
+                    Text("Margem do logótipo: ${style.logoPadding}")
+                    Slider(style.logoPadding.toFloat().coerceAtMost(1f), { onChange(style.copy(logoPadding = it.toInt())) }, valueRange = 0f..1f)
+                }
+                }
+                if (section == "Moldura") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(style.frameColor != null, { onChange(style.copy(frameColor = if (it) "#6D28D9" else null)) })
+                    Text("Moldura e etiqueta")
+                }
+                style.frameColor?.let { color ->
+                    HexField("Cor da moldura", color) { onChange(style.copy(frameColor = it)) }
+                    HexField("Cor da etiqueta", style.frameTextColor) { onChange(style.copy(frameTextColor = it)) }
+                    OutlinedTextField(style.frameLabel, { onChange(style.copy(frameLabel = it)) }, Modifier.fillMaxWidth(),
+                        label = { Text("Etiqueta (opcional)") }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(style.framePosition == "top", { onChange(style.copy(framePosition = "top")) }, label = { Text("Topo") })
+                        FilterChip(style.framePosition == "bottom", { onChange(style.copy(framePosition = "bottom")) }, label = { Text("Base") })
+                    }
+                    Text("Margem da moldura: ${style.framePadding}")
+                    Slider(style.framePadding.toFloat(), { onChange(style.copy(framePadding = it.toInt())) }, valueRange = 0f..16f, steps = 15)
+                }
+                }
+                if (section == "Avançado") {
                 Text("Correcção de erro")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("L", "M", "Q", "H").forEach { correction ->
-                        FilterChip(style.correction == correction, { onChange(style.copy(correction = correction)) }, label = { Text(correction) })
+                        FilterChip(style.correction == correction, { onChange(style.copy(correction = correction)) },
+                            enabled = style.logoBase64 == null || correction == "H", label = { Text(correction) })
                     }
                 }
                 Text("Tamanho de exportação: ${style.size} px")
                 Slider(style.size.toFloat(), { onChange(style.copy(size = it.toInt())) }, valueRange = 128f..2048f)
                 Text("Margem silenciosa: ${style.margin} módulos")
                 Slider(style.margin.toFloat(), { onChange(style.copy(margin = it.toInt())) }, valueRange = 4f..32f, steps = 27)
+                }
                 OutlinedButton(onClick = { onChange(QrStyle()) }) {
                     GqrIcon(R.drawable.ic_reset, Modifier.size(20.dp), tint = LocalContentColor.current)
                     Spacer(Modifier.width(8.dp)); Text("Repor estilo")
@@ -123,32 +241,15 @@ private fun HexField(label: String, value: String, change: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= 7) change(it) }, Modifier.fillMaxWidth(),
         label = { Text(label) }, singleLine = true, isError = !valid,
         trailingIcon = {
-            if (valid) Box(Modifier.size(24.dp).background(Color(android.graphics.Color.parseColor(value)), RoundedCornerShape(4.dp)))
+            if (valid) IconButton(onClick = { showPicker = true }) {
+                Box(Modifier.size(24.dp).background(Color(android.graphics.Color.parseColor(value)), RoundedCornerShape(4.dp)))
+            }
         })
     TextButton(onClick = { showPicker = !showPicker }, enabled = valid) {
-        Text(if (showPicker) "Ocultar selector" else "Seleccionar cor")
+        Text("Seleccionar cor")
     }
     if (showPicker && valid) {
-        val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(android.graphics.Color.parseColor(value), it) }
-        // Keep hue/saturation stable even when RGB quantization produces grey or black.
-        var hue by remember { mutableFloatStateOf(hsv[0]) }
-        var saturation by remember { mutableFloatStateOf(hsv[1]) }
-        var brightness by remember { mutableFloatStateOf(hsv[2]) }
-        fun publish() {
-            val rgb = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
-            change(String.format(java.util.Locale.ROOT, "#%06X", rgb and 0xFFFFFF))
-        }
-        LaunchedEffect(value) {
-            val current = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
-            if ((current and 0xFFFFFF) != (android.graphics.Color.parseColor(value) and 0xFFFFFF)) {
-                hue = hsv[0]; saturation = hsv[1]; brightness = hsv[2]
-            }
-        }
-        Text("Tonalidade")
-        Slider(hue, { hue = it; publish() }, valueRange = 0f..360f)
-        Text("Saturação")
-        Slider(saturation, { saturation = it; publish() }, valueRange = 0f..1f)
-        Text("Luminosidade")
-        Slider(brightness, { brightness = it; publish() }, valueRange = 0f..1f)
+        ColorPicker(label, value, onDismiss = { showPicker = false },
+            onApply = { change(it); showPicker = false })
     }
 }

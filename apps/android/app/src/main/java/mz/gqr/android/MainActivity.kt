@@ -7,6 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import mz.gqr.android.core.preferences.*
 import mz.gqr.android.core.designsystem.GqrTheme
 import mz.gqr.android.core.navigation.GqrNavigation
 
@@ -14,9 +17,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val preferences = getSharedPreferences("gqr_appearance", MODE_PRIVATE)
+        val legacy = getSharedPreferences("gqr_appearance", MODE_PRIVATE)
+        val preferences = LocalPreferences(applicationContext)
         setContent {
-            var mode by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
+            val scope = rememberCoroutineScope()
+            val prefs by preferences.state.collectAsStateWithLifecycle(initialValue = AppPreferences(theme = legacy.getString("theme", "system") ?: "system"))
+            val mode = prefs.theme
             val systemDark = isSystemInDarkTheme()
             val dark = when (mode) {
                 "dark" -> true
@@ -24,8 +30,13 @@ class MainActivity : ComponentActivity() {
                 else -> systemDark
             }
             fun changeMode(value: String) {
-                mode = value
-                preferences.edit().putString("theme", value).apply()
+                scope.launch {
+                    try { preferences.theme(value) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: java.io.IOException) {
+                        android.widget.Toast.makeText(this@MainActivity, "Não foi possível guardar o tema.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -34,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             GqrTheme(dark) {
-                GqrNavigation(dark, { changeMode(if (dark) "light" else "dark") }, { changeMode("system") })
+                GqrNavigation(dark, { changeMode(if (dark) "light" else "dark") }, { changeMode("system") }, prefs, preferences)
             }
         }
     }
