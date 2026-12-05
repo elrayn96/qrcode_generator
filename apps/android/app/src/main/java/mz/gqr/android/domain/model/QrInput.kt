@@ -58,24 +58,35 @@ data class QrInput(val type: QrType = QrType.LINK, val value: String = "",
     fun field(key: String) = fields[key].orEmpty()
     val security: String get() = fields["security"] ?: "WPA"
     val normalized: String get() = if (type == QrType.LINK) SmartLink.normalize(value).orEmpty() else value
-    val phoneWire: String? get() {
-        return ContactValidation.phone(value, field("country").ifBlank { "MZ" }, field("special") == "true").wire
-    }
+    val phoneValue: String get() = if (type == QrType.CONTACT) field("phone") else value
+    val phoneWire: String? get() = ContactValidation.phone(phoneValue, field("country").ifBlank { "MZ" },
+        type != QrType.CONTACT && field("special") == "true").wire
     fun error(): String? {
         style.error()?.let { return it }
         fun valid(s: String, max: Int, required: Boolean = false) =
             (!required || s.isNotBlank()) && s.codePointCount(0, s.length) <= max
         fun email(s: String) = ContactValidation.email(s) != null
-        fun phone(s: String) = valid(s, 40, true) && PhoneInput.normalize(s) != null
         when (type) {
             QrType.WIFI -> return if (!valid(value, 32, true) || security !in listOf("WPA", "WEP", "nopass") ||
                 (security != "nopass" && !valid(field("password"), 128, true))) "Introduz a rede e uma palavra-passe válida." else null
-            QrType.CONTACT -> return if (!valid(value, 256, true) || !valid(field("organization"), 256) ||
-                (field("phone").isNotEmpty() && !phone(field("phone"))) ||
-                (field("email").isNotEmpty() && (!valid(field("email"), 254) || !email(field("email"))))) "Verifica os dados do contacto." else null
-            QrType.EMAIL -> return if (!valid(value, 254, true) || !email(value) || !valid(field("subject"), 256) ||
-                !valid(field("body"), 2048)) "Verifica o endereço e os campos de email." else null
-            QrType.SMS -> return if (phoneWire == null || !valid(field("message"), 1024)) "Verifica o número e a mensagem." else null
+            QrType.CONTACT -> return when {
+                !valid(value, 256, true) -> "Introduz o nome do contacto (até 256 caracteres)."
+                field("phone").isNotEmpty() && phoneWire == null -> "Introduz um número de telemóvel válido ou deixa o campo vazio."
+                field("email").isNotEmpty() && (!valid(field("email"), 254) || !email(field("email"))) -> "Introduz um email válido ou deixa o campo vazio."
+                !valid(field("organization"), 256) -> "A organização admite até 256 caracteres."
+                else -> null
+            }
+            QrType.EMAIL -> return when {
+                !valid(value, 254, true) || !email(value) -> "Introduz um endereço de email válido."
+                !valid(field("subject"), 256) -> "O assunto admite até 256 caracteres."
+                !valid(field("body"), 2048) -> "A mensagem admite até 2048 caracteres."
+                else -> null
+            }
+            QrType.SMS -> return when {
+                phoneWire == null -> "Introduz um número de telefone válido."
+                !valid(field("message"), 1024) -> "A mensagem admite até 1024 caracteres."
+                else -> null
+            }
             QrType.PHONE -> return if (phoneWire == null) "Introduz um número de telefone válido." else null
             QrType.LOCATION -> {
                 val lat = value.toDoubleOrNull()
@@ -112,7 +123,7 @@ data class QrInput(val type: QrType = QrType.LINK, val value: String = "",
                         if (security != "nopass") put("password", field("password"))
                         put("hidden", field("hidden") == "true")
                     }
-                    QrType.CONTACT -> { put("name", value); optional("phone"); ContactValidation.email(field("email"))?.let { put("email", it) }; optional("organization") }
+                    QrType.CONTACT -> { put("name", value); phoneWire?.let { put("phone", it) }; ContactValidation.email(field("email"))?.let { put("email", it) }; optional("organization") }
                     QrType.EMAIL -> { put("address", ContactValidation.email(value)!!); optional("subject"); optional("body") }
                     QrType.SMS -> { put("phone", phoneWire!!); optional("message") }
                     QrType.PHONE -> put("phone", phoneWire!!)

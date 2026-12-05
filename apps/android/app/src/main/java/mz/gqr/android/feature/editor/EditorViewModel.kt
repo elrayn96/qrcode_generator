@@ -136,9 +136,11 @@ class EditorViewModel(private val gateway: QrGateway = HttpQrGateway(BuildConfig
     }
     fun updatePhone(raw: String, wire: String?, country: String, special: Boolean) {
         val input = _state.value.input
-        if (input.type != QrType.PHONE && input.type != QrType.SMS) return
-        change(input.copy(value = raw, fields = input.fields + mapOf(
-            "phoneWire" to wire.orEmpty(), "country" to country, "special" to special.toString())))
+        if (input.type !in listOf(QrType.PHONE, QrType.SMS, QrType.CONTACT)) return
+        val fields = input.fields + mapOf("phoneWire" to wire.orEmpty(), "country" to country,
+            "special" to (special && input.type != QrType.CONTACT).toString())
+        change(if (input.type == QrType.CONTACT) input.copy(fields = fields + ("phone" to raw))
+            else input.copy(value = raw, fields = fields))
     }
     fun updateLocation(latitude: Double, longitude: Double) {
         val current = _state.value.input

@@ -3,7 +3,6 @@ package mz.gqr.android.feature.editor
 import android.app.Activity
 import android.content.Intent
 import android.provider.ContactsContract.CommonDataKinds.Phone
-import android.telephony.PhoneNumberUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -18,8 +17,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import mz.gqr.android.R
 import mz.gqr.android.core.designsystem.GqrIcon
-import mz.gqr.android.domain.model.PhoneInput
 import mz.gqr.android.domain.model.QrInput
+import mz.gqr.android.domain.model.QrType
 import mz.gqr.android.domain.model.ContactValidation
 import java.util.Locale
 
@@ -41,7 +40,8 @@ internal fun PhoneFields(input: QrInput, editor: EditorViewModel) {
     val country = countries.firstOrNull { it.iso == input.field("country") }
         ?: countries.firstOrNull { it.iso == Locale.getDefault().country }
         ?: countries.first { it.iso == "MZ" }
-    val special = input.field("special") == "true"
+    val optional = input.type == QrType.CONTACT
+    val special = !optional && input.field("special") == "true"
     var picker by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     fun update(raw: String, selected: CallingCountry = country, allowSpecial: Boolean = special) {
@@ -50,7 +50,7 @@ internal fun PhoneFields(input: QrInput, editor: EditorViewModel) {
             return
         }
         val checked = ContactValidation.phone(raw, selected.iso, allowSpecial)
-        notice = checked.message
+        notice = checked.message.takeUnless { optional && raw.isBlank() }
         editor.updatePhone(checked.national, checked.wire, checked.region, allowSpecial && !raw.startsWith("+"))
     }
     val contact = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -68,9 +68,9 @@ internal fun PhoneFields(input: QrInput, editor: EditorViewModel) {
             }
         }
     }
-    OutlinedTextField(input.value, { update(it) }, Modifier.fillMaxWidth(),
-        label = { Text("Número de telefone") }, singleLine = true,
-        isError = input.value.isNotBlank() && input.phoneWire == null,
+    OutlinedTextField(input.phoneValue, { update(it) }, Modifier.fillMaxWidth(),
+        label = { Text(if (optional) "Telemóvel (opcional)" else "Número de telefone") }, singleLine = true,
+        isError = input.phoneValue.isNotBlank() && input.phoneWire == null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         leadingIcon = {
             TextButton(onClick = { picker = true }, modifier = Modifier.heightIn(min = 48.dp),
@@ -80,9 +80,9 @@ internal fun PhoneFields(input: QrInput, editor: EditorViewModel) {
                 VerticalDivider(Modifier.height(28.dp).padding(start = 4.dp))
             }
         },
-        supportingText = { Text("Usa o número sem extensão, ou introduz um indicativo internacional completo.") })
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Checkbox(special, { update(input.value, allowSpecial = it) })
+        supportingText = { Text(country.name) })
+    if (!optional) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Checkbox(special, { update(input.phoneValue, allowSpecial = it) })
         Text("Número local ou especial (sem indicativo)")
     }
     TextButton(onClick = {
@@ -103,7 +103,7 @@ internal fun PhoneFields(input: QrInput, editor: EditorViewModel) {
                     OutlinedTextField(search, { search = it }, label = { Text("Pesquisar") }, singleLine = true)
                     LazyColumn(Modifier.heightIn(max = 320.dp)) {
                         items(matches, key = { it.iso }) { item ->
-                            TextButton(onClick = { update(input.value, item); picker = false }, modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = { update(input.phoneValue, item); picker = false }, modifier = Modifier.fillMaxWidth()) {
                                 Text("${item.title} · ${item.iso}")
                             }
                         }
