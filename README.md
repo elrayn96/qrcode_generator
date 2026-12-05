@@ -6,7 +6,7 @@
 
 > Geração e personalização gratuita de códigos QR estáticos, sem redireccionamentos proprietários.
 
-**Estado:** pré-MVP — motor QR, API Gateway e adaptadores Firebase implementados; interfaces Web, Portal e Android ainda não desenvolvidas. A fase 5 está implementada e funcionalmente validada. Os pipelines Go (incluindo race), Python, contratos e documentação passaram em 30/11/2026; a cobertura integrada com Firestore atingiu 90,2%. A autenticação com ID Token válido, o E2E autenticado e a validação visual pelo proprietário foram aprovados.
+**Estado:** motor QR, API Gateway e adaptadores Firebase implementados; Android v1.0 funcional em estabilização na branch `feat/android`, com validação final pendente. A fase 5 está implementada e funcionalmente validada. Os pipelines Go (incluindo race), Python, contratos e documentação passaram em 30/11/2026; a cobertura integrada com Firestore atingiu 90,2%. A autenticação com ID Token válido, o E2E autenticado e a validação visual pelo proprietário foram aprovados. A execução de documentação de 05/12/2026 falhou por formatação Markdown nos relatórios Android; nova validação pendente. Consultar [Android v1.0](apps/android/README.md).
 
 ## Visão e objectivos
 
@@ -18,11 +18,11 @@ Os códigos incorporam directamente o conteúdo original, sem marcas de água ne
 
 - [x] URL, texto, Wi-Fi, contactos vCard, email, SMS, telefone e localização.
 - [x] Personalização de módulos, olhos, fundo, cores sólidas, gradientes e logótipos.
-- [ ] Selector visual de cores por arrasto, HEX, RGB e HSV, com pré-visualização.
+- [x] Android: selector visual de cores por arrasto, HEX, RGB e HSV, com pré-visualização.
 - [x] Catálogo inicial de modelos, margens e preservação dos padrões funcionais do QR no servidor.
-- [x] Exportação PNG e SVG; descodificação independente automatizada ainda pendente.
-- [ ] Histórico local, edição e eliminação sem conta obrigatória.
-- [ ] Temas claro, escuro e automático, independentes das cores do QR.
+- [x] Exportação PNG e SVG; testes Android de descodificação independente disponíveis, validação integral pendente.
+- [x] Android: histórico local opcional de Link/Texto, reutilização e eliminação sem conta.
+- [x] Android: temas claro, escuro e automático, independentes das cores do QR.
 - [ ] Portal com login Google, registo de aplicações, gestão de credenciais, permissões e utilização.
 - [x] API REST versionada local, quotas e limites de frequência implementados; validação final pendente.
 
@@ -42,7 +42,7 @@ flowchart TD
     G -->|REST interno| P[Motor QR Python privado]
 ```
 
-O Gateway é a entrada destinada aos consumidores da API. O motor Python recebe pedidos internos e gera as imagens; deve permanecer em loopback/rede privada. No desenho das futuras interfaces, o histórico e as preferências permanecerão no dispositivo. O Firebase guarda identidade e metadados, nunca os conteúdos dos códigos gerados. O diagrama representa a arquitectura-alvo; os clientes Web, Android e Portal ainda não existem como aplicações funcionais.
+O Gateway é a entrada destinada aos consumidores da API. O motor Python recebe pedidos internos e gera as imagens; deve permanecer em loopback/rede privada. No Android, o histórico opcional de texto e links e as preferências permanecem no dispositivo. O Firebase guarda identidade e metadados, nunca os conteúdos dos códigos gerados. O diagrama representa a arquitectura-alvo; o Android já utiliza o Gateway, e as restantes interfaces seguem os respectivos marcos.
 
 | Componente | Tecnologia definida |
 |---|---|
@@ -56,7 +56,7 @@ O Gateway é a entrada destinada aos consumidores da API. O motor Python recebe 
 | Comunicação | REST, HTTP/JSON, OpenAPI |
 | CI/CD | GitHub Actions |
 
-O descodificador independente de QR ainda será seleccionado. Docker e alojamento ficam para avaliação posterior.
+O Android utiliza ZXing nos testes de descodificação independente; a validação integral de outros clientes e formatos permanece pendente. Docker e alojamento ficam para avaliação posterior.
 
 ## API e segurança
 
@@ -141,13 +141,13 @@ Os serviços Go/Python, contratos e documentação contêm implementação. Os d
 
 ## Ambiente de desenvolvimento
 
-Pré-requisitos actuais: Git, Go 1.27.4, Python 3.15, dependências bloqueadas no motor e PowerShell no Windows. O race detector necessita de CGO e de um compilador C compatível. Firebase remoto exige Internet e configuração autorizada; os testes unitários utilizam interfaces simuladas. Android SDK/Android Studio e browser moderno são requisitos das futuras interfaces.
+Pré-requisitos actuais: Git, Go 1.27.4, Python 3.15, dependências bloqueadas no motor e PowerShell no Windows. O race detector necessita de CGO e de um compilador C compatível. Firebase remoto exige Internet e configuração autorizada; os testes unitários utilizam interfaces simuladas. Para Android: JDK 25, Android SDK 36 e Gradle Wrapper; consultar [instalação, ADB e testes](apps/android/README.md).
 
 Privilegiar ambientes virtuais, cache pip/Go/Gradle, pacotes locais e builds offline após a preparação inicial. Não instalar dependências antecipadamente sem necessidade. Credenciais privadas ficam fora do Git. Os dois serviços já foram executados localmente em Windows.
 
 ## Qualidade e integração contínua
 
-GitHub Actions contém workflows de Python (lint e pytest), Go (build, vet, testes, race e cobertura), contratos e documentação. Pipelines de Web, Android e release ainda não existem. O teste E2E local é executado pelo script PowerShell. Acessibilidade e descodificação automatizada independente permanecem objectivos posteriores.
+GitHub Actions contém workflows de Python (lint e pytest), Go (build, vet, testes, race e cobertura), contratos, documentação e validação Android Debug (nova configuração, execução remota pendente). Pipelines de Web e release permanecem planeados. O teste E2E local é executado pelo script PowerShell. No Android há testes de descodificação independente com ZXing opt-in; resultados integrais e acessibilidade permanecem pendentes.
 
 ## Gestão de configuração
 
@@ -171,8 +171,8 @@ Exemplo: `feat: implementar geração de códigos QR estáticos`. Versionamento 
 - [x] Bootstrap do monorepo e contratos OpenAPI.
 - [x] Motor Python (fase 4), Gateway Go e adaptadores Firebase (fase 5, implementação).
 - [x] Validação funcional, concorrência, cobertura global, benchmarks e integração Firebase da fase 5.
-- [ ] Website (fase 6): implementação inicial, aceitação e testes reais pendentes; [execução e limitações](apps/web/README.md).
-- [ ] Portal e Android; desenvolvimento com mocks quando aplicável.
+- [x] Android: primeira implementação funcional; validação final e CI pendentes.
+- [ ] Website e portal; desenvolvimento com mocks quando aplicável.
 - [ ] Testes integrados, carga, demonstração local e release.
 
 ## Implementação actual e validação

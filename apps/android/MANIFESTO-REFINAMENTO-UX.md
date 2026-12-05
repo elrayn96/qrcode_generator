@@ -1,0 +1,41 @@
+# Manifesto incremental
+
+Branch: feat/android
+Base: e6cc99e1a7c9c06f1fc165f1d17043d80c21616b
+
+- `apps/android/GQR-android-refinamento-ux-relatorio.md`
+- `apps/android/GQR-android-refinamento-ux-validacao.md`
+- `apps/android/app/src/androidTest/java/mz/gqr/android/InterfaceInicialTest.kt`
+- `apps/android/app/src/androidTest/java/mz/gqr/android/LocalPreferencesTest.kt`
+- `apps/android/app/src/androidTest/java/mz/gqr/android/RealGatewaySmsTest.kt`
+- `apps/android/app/src/main/AndroidManifest.xml`
+- `apps/android/app/src/main/assets/calling-codes.tsv`
+- `apps/android/app/src/main/assets/licenses/leaflet.txt`
+- `apps/android/app/src/main/assets/licenses/libphonenumber.txt`
+- `apps/android/app/src/main/assets/map/images/layers-2x.png`
+- `apps/android/app/src/main/assets/map/images/layers.png`
+- `apps/android/app/src/main/assets/map/images/marker-icon-2x.png`
+- `apps/android/app/src/main/assets/map/images/marker-icon.png`
+- `apps/android/app/src/main/assets/map/images/marker-shadow.png`
+- `apps/android/app/src/main/assets/map/index.html`
+- `apps/android/app/src/main/assets/map/leaflet.css`
+- `apps/android/app/src/main/assets/map/leaflet.js`
+- `apps/android/app/src/main/assets/map/map.css`
+- `apps/android/app/src/main/assets/map/map.js`
+- `apps/android/app/src/main/java/mz/gqr/android/MainActivity.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/core/navigation/GqrNavigation.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/core/preferences/LocalPreferences.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/core/preferences/ProfileScreen.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/data/remote/QrGateway.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/domain/model/PhoneInput.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/domain/model/QrInput.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/feature/editor/ColorPicker.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/feature/editor/EditorFields.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/feature/editor/EditorScreen.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/feature/editor/EditorViewModel.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/feature/editor/LocationPicker.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/feature/editor/PhoneFields.kt`
+- `apps/android/app/src/main/java/mz/gqr/android/feature/editor/TemplatesScreen.kt`
+- `apps/android/app/src/test/java/mz/gqr/android/EditorViewModelTest.kt`
+- `apps/android/app/src/test/java/mz/gqr/android/UxRefinementTest.kt`
+- `apps/android/MANIFESTO-REFINAMENTO-UX.md`
