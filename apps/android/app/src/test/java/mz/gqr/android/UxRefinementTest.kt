@@ -19,7 +19,7 @@ class UxRefinementTest {
         val data = Json.parseToJsonElement(sms.payload(QrFormat.PNG, true)).jsonObject.getValue("data").jsonObject
         assertEquals("+258840000000", data.getValue("phone").jsonPrimitive.content)
         assertEquals(message, data.getValue("message").jsonPrimitive.content)
-        assertNotNull(sms.copy(fields = sms.fields + ("phoneWire" to "")).error())
+        assertNotNull(sms.copy(value = "84 x00 0000").error())
     }
     @Test fun mapOriginAndCoordinates() {
         assertTrue(MapPoint(-25.9, 32.6).valid)
