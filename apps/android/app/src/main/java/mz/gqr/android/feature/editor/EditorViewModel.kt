@@ -127,6 +127,13 @@ class EditorViewModel(private val gateway: QrGateway = HttpQrGateway(BuildConfig
         change(current.copy(fields = if (key == "security" && value == "nopass") fields - "password" else fields))
     }
     fun updateStyle(style: QrStyle) = change(_state.value.input.copy(style = style))
+    fun fillWifi(ssid: String, security: String?) {
+        val current = _state.value.input
+        if (current.type != QrType.WIFI) return
+        // Never carry a password across networks. Unknown security requires manual confirmation.
+        val fields = (current.fields - "password") + ("security" to (security ?: "unknown")) + ("hidden" to "false")
+        change(current.copy(value = ssid, fields = fields))
+    }
     fun updatePhone(raw: String, wire: String?, country: String, special: Boolean) {
         val input = _state.value.input
         if (input.type != QrType.PHONE && input.type != QrType.SMS) return
@@ -140,6 +147,7 @@ class EditorViewModel(private val gateway: QrGateway = HttpQrGateway(BuildConfig
         change(current.copy(value = latitude.toString(), fields = current.fields + ("longitude" to longitude.toString())))
     }
     private fun change(input: QrInput) {
+        if (_state.value.input == input) return
         generatedInput?.let { old ->
             if (old.copy(style = old.style.copy(size = input.style.size)) != input) {
                 logicalId = UUID.randomUUID().toString()
@@ -163,8 +171,10 @@ class EditorViewModel(private val gateway: QrGateway = HttpQrGateway(BuildConfig
         previewJob = viewModelScope.launch {
             try {
                 if (debounce) delay(450)
+                val start = System.nanoTime()
                 val image = gateway.render(input, QrFormat.PNG, true)
                 if (generation == revision) _state.value = _state.value.copy(preview = image, loading = false)
+                if (BuildConfig.DEBUG) runCatching { android.util.Log.d("GqrPerf", "preview_request_ms=${(System.nanoTime() - start) / 1_000_000}") }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

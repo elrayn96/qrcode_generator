@@ -130,7 +130,7 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit, preferredFormat: Q
     val bitmap = decoded?.takeIf { it.first === state.preview }?.second
     val validation = state.input.error()
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,9 +148,10 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit, preferredFormat: Q
             confirmButton = { TextButton({ newConfirm = false; editor.newQr(); savedFile = null; saveMessage = null }) { Text("Começar") } })
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             shape = RoundedCornerShape(18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            val keyboard = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(112.dp).background(Color.White, RoundedCornerShape(10.dp)).padding(6.dp),
+                Box(Modifier.size(if (keyboard) 64.dp else 96.dp).background(Color.White, RoundedCornerShape(10.dp)).padding(6.dp),
                     contentAlignment = Alignment.Center) {
                     when {
                         state.loading -> CircularProgressIndicator(Modifier.size(28.dp))
@@ -176,6 +177,8 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit, preferredFormat: Q
             title = { Text("Pré-visualização") },
             text = { Image(bitmap.asImageBitmap(), "Código QR ampliado", Modifier.fillMaxWidth().aspectRatio(1f).background(Color.White)) },
             confirmButton = { TextButton({ expandedPreview = false }) { Text("Fechar") } })
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
         state.error?.let { StatusMessage(it, true) }
         Text("Tipo de QR", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         QrType.entries.chunked(2).forEach { group ->
@@ -229,7 +232,7 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit, preferredFormat: Q
         }
         historyConfirm?.let { snapshot ->
             AlertDialog(onDismissRequest = { historyConfirm = null }, title = { Text("Guardar no histórico?") },
-                text = { Text("O texto ou link ficará neste dispositivo. Não guardes dados privados, senhas ou links confidenciais.") },
+                text = { Text("O texto ou link, estilo e eventual logótipo ficarão neste dispositivo. Não guardes dados privados, senhas ou links confidenciais.") },
                 dismissButton = { TextButton({ historyConfirm = null }) { Text("Cancelar") } },
                 confirmButton = { TextButton({
                     historyConfirm = null
@@ -257,6 +260,7 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit, preferredFormat: Q
         }
         Text("Confirma a leitura do código antes de o partilhar, especialmente com cores, gradientes ou logótipos.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
