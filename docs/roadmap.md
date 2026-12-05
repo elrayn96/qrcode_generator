@@ -14,7 +14,7 @@
 | 4 | Integração, concorrência e quotas | 3A/3B/3C | Implementado; integração autenticada aprovada |
 | 5A | Website | 2B/3D; mocks até 4 | Pendente |
 | 5B | Portal | 2B/3C/3D | Pendente |
-| 5C | Android | 2B/3D; mocks até 4 | Pendente |
+| 5C | Android | 2B/3D; mocks até 4 | Primeira versão funcional implementada; CI e regressão final pendentes |
 | 6 | Testes integrados, carga e release | 4/5A/5B/5C | Pendente |
 
 ## Progresso detalhado do motor (marco 3A)
@@ -48,7 +48,7 @@
 - Benchmarks reproduzíveis, memória e concorrência.
 - Regressão de segurança de logótipos e integração HTTP; não são funcionalidades por implementar.
 
-Próximo marco: interfaces Web, Portal e Android após revisão e integração da branch. Preservar os contratos, a segurança e os resultados da fase 5.
+Próximo marco Android: validação CI, regressão física e aprovação da v1.0 antes de PR. Ver [estado Android](../apps/android/README.md). Preservar os contratos, a segurança e os resultados da fase 5; Web e Portal mantêm os próprios marcos.
 
 ## Directrizes
 
