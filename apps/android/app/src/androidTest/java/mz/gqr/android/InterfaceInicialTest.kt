@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onAllNodesWithText
 import org.junit.Rule
 import org.junit.Test
 
@@ -44,6 +46,28 @@ class InterfaceInicialTest {
             compose.onNodeWithTag("nav-$route").performClick()
             compose.onNodeWithTag("nav-$route").assertIsSelected()
         }
+    }
+
+    @Test
+    fun cancelarMapaPreservaCoordenadas() {
+        compose.onNodeWithTag("nav-create").performClick()
+        compose.onNodeWithText("Localização").performScrollTo().performClick()
+        compose.onNodeWithText("Latitude").performScrollTo().performTextInput("-25.9")
+        compose.onNodeWithText("Longitude").performScrollTo().performTextInput("32.6")
+        compose.onNodeWithText("Seleccionar no mapa").performScrollTo().performClick()
+        compose.onNodeWithText("Cancelar").assertIsDisplayed().performClick()
+        compose.onNodeWithText("-25.9").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("32.6").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun cancelarCorPreservaHex() {
+        compose.onNodeWithTag("nav-create").performClick()
+        compose.onNodeWithText("Personalizar QR").performScrollTo().performClick()
+        compose.onAllNodesWithText("Seleccionar cor")[0].performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Cor #6D28D9").performScrollTo().performClick()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.onNodeWithText("#000000").performScrollTo().assertIsDisplayed()
     }
 
     @Test

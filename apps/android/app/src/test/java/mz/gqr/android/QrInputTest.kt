@@ -17,7 +17,7 @@ class QrInputTest {
     }
     @Test fun validatesLinkAndText() {
         assertNull(QrInput(QrType.LINK, " https://example.com/path ").error())
-        assertNotNull(QrInput(QrType.LINK, "example.com").error())
+        assertNull(QrInput(QrType.LINK, "example.com").error())
         assertNotNull(QrInput(QrType.LINK, "https://").error())
         assertNotNull(QrInput(QrType.LINK, "ftp://example.com").error())
         assertNotNull(QrInput(QrType.TEXT, " ").error())

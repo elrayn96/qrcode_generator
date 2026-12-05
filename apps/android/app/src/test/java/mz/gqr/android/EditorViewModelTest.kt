@@ -14,6 +14,34 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorViewModelTest {
+    @Test fun phoneEditKeepsSmsAndManualPreviewDoesNotRequest() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val calls = mutableListOf<QrInput>()
+            val fake = object : QrGateway {
+                override suspend fun render(input: QrInput, format: QrFormat, preview: Boolean): QrImage {
+                    calls.add(input)
+                    return QrImage(format, byteArrayOf(1))
+                }
+            }
+            val editor = EditorViewModel(fake)
+            editor.preferences(false, 1024)
+            editor.selectType(QrType.SMS)
+            editor.updateField("message", "Olá\nMundo")
+            editor.updatePhone("84 000 0000", "+258840000000", "MZ", false)
+            advanceUntilIdle()
+            assertTrue(calls.isEmpty())
+            assertEquals("Olá\nMundo", editor.state.value.input.field("message"))
+            editor.refresh()
+            advanceUntilIdle()
+            assertEquals("Olá\nMundo", calls.single().field("message"))
+            editor.selectType(QrType.LOCATION)
+            editor.updateLocation(-25.9, 32.6)
+            editor.updateLocation(91.0, 32.6)
+            assertEquals("-25.9", editor.state.value.input.value)
+            assertEquals("32.6", editor.state.value.input.field("longitude"))
+        } finally { Dispatchers.resetMain() }
+    }
     @Test fun outdatedInFlightResponseNeverReplacesNewPreview() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
