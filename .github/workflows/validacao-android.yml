@@ -1,0 +1,81 @@
+name: CI - Android
+
+on:
+  push:
+    branches: [feat/android, main]
+    paths:
+      - 'apps/android/**'
+      - '.github/workflows/validacao-android.yml'
+  pull_request:
+    branches: [main, feat/android]
+    paths:
+      - 'apps/android/**'
+      - '.github/workflows/validacao-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    name: Validar Android (Debug)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: apps/android
+        shell: bash
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+          cache-dependency-path: |
+            apps/android/**/*.gradle.kts
+            apps/android/gradle.properties
+            apps/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Verificar Wrapper e SDK
+        run: |
+          java -version
+          echo 'b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
+          # sdkmanager termina normalmente antes de yes (SIGPIPE).
+          # Preservar o código de saída do sdkmanager, não o de yes.
+          (set +o pipefail; yes | sdkmanager --licenses)
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          bash ./gradlew --version
+
+      - name: Compilar Debug
+        run: bash ./gradlew :app:assembleDebug --console=plain --stacktrace --no-daemon
+
+      - name: Executar testes unitários
+        run: bash ./gradlew :app:testDebugUnitTest --console=plain --stacktrace --no-daemon
+
+      - name: Executar Android Lint
+        run: bash ./gradlew :app:lintDebug --console=plain --stacktrace --no-daemon
+
+      - name: Compilar APK de testes instrumentados
+        run: bash ./gradlew :app:assembleDebugAndroidTest --console=plain --stacktrace --no-daemon
+
+      - name: Publicar relatórios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-android-debug
+          path: |
+            apps/android/app/build/reports/tests/
+            apps/android/app/build/test-results/
+            apps/android/app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
+          retention-days: 7
