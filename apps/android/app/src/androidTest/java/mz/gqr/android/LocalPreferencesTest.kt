@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import mz.gqr.android.core.preferences.LocalPreferences
@@ -18,9 +18,13 @@ import java.util.UUID
 
 class LocalPreferencesTest {
     @Test fun persistsSettingsAndExcludesSensitiveTypes() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().context
-        val file = File(context.cacheDir, "ux-${UUID.randomUUID()}.preferences_pb")
-        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        // Instrumentation runs under the target application's UID, not the test APK's UID.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val directory = File(context.cacheDir, "ux-${UUID.randomUUID()}")
+        check(directory.mkdirs()) { "Não foi possível criar a pasta temporária do teste." }
+        val file = File(directory, "settings.preferences_pb")
+        val job = SupervisorJob()
+        val scope = CoroutineScope(Dispatchers.IO + job)
         val data = PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
         val store = LocalPreferences(data)
         try {
@@ -46,7 +50,8 @@ class LocalPreferencesTest {
             store.enableHistory(false)
             assertTrue(store.state.first().history.isEmpty())
         } finally {
-            scope.cancel()
+            job.cancelAndJoin()
+            directory.deleteRecursively()
         }
     }
 }
