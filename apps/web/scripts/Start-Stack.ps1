@@ -1,6 +1,7 @@
 
 param(
-    [int]$WebPort = 9000
+    [int]$WebPort = 9000,
+    [string]$LanIp
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,15 +43,18 @@ if ($LASTEXITCODE -ne 0) {
 # Iniciar o motor QR.
 Write-Host "`n=== MOTOR QR ===" -ForegroundColor Cyan
 
-Start-Process `
-    -FilePath $EnginePython `
-    -ArgumentList '-m', 'src.main' `
-    -WorkingDirectory $Engine
+$PreviousEngineHost = $env:QR_ENGINE_HOST
+try {
+    $env:QR_ENGINE_HOST = '127.0.0.1'
+    Start-Process -FilePath $EnginePython -ArgumentList '-m', 'src.main' -WorkingDirectory $Engine
+} finally {
+    $env:QR_ENGINE_HOST = $PreviousEngineHost
+}
 
 # Iniciar o Gateway sem credenciais administrativas.
 Write-Host "`n=== API GATEWAY ===" -ForegroundColor Cyan
 
-$GatewayCommand = 'Remove-Item Env:FIREBASE_PROJECT_ID,Env:GOOGLE_APPLICATION_CREDENTIALS -ErrorAction SilentlyContinue; go run ./cmd/gateway; if ($LASTEXITCODE -ne 0) { throw "Gateway falhou" }'
+$GatewayCommand = 'Remove-Item Env:FIREBASE_PROJECT_ID,Env:GOOGLE_APPLICATION_CREDENTIALS -ErrorAction SilentlyContinue; $env:API_HOST = "127.0.0.1"; go run ./cmd/gateway; if ($LASTEXITCODE -ne 0) { throw "Gateway falhou" }'
 
 Start-Process `
     -FilePath 'powershell.exe' `
@@ -59,8 +63,9 @@ Start-Process `
 
 # Iniciar o servidor Web.
 Write-Host "`n=== WEBSITE ===" -ForegroundColor Cyan
-Write-Host "Endereco: http://127.0.0.1:$WebPort/"
+$WebHost = if ($LanIp) { $LanIp } else { '127.0.0.1' }
+Write-Host "Endereco: http://${WebHost}:$WebPort/"
 Write-Host 'Confirme a prontidao do motor e Gateway.'
 Write-Host 'Ctrl+C termina o servidor Web.'
 
-& (Join-Path $PSScriptRoot 'Start-Web.ps1') -Port $WebPort
+& (Join-Path $PSScriptRoot 'Start-Web.ps1') -Port $WebPort -LanIp $LanIp
