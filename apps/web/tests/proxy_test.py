@@ -33,6 +33,11 @@ class Upstream(BaseHTTPRequestHandler):
 
 
 class ProxyTest(unittest.TestCase):
+    def test_lan_binding_configuration(self):
+        self.assertEqual(serve.lan_host(None), "127.0.0.1")
+        self.assertEqual(serve.lan_host("192.168.1.20"), "192.168.1.20")
+        self.assertEqual(serve.lan_host("10.0.0.5"), "10.0.0.5")
+
     @classmethod
     def setUpClass(cls):
         cls.upstream = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
@@ -59,6 +64,7 @@ class ProxyTest(unittest.TestCase):
     def test_static_and_templates(self):
         self.assertEqual(self.request("GET", "/")[0], 200)
         self.assertEqual(self.request("GET", "/v1/templates")[2], b"[]")
+        self.assertEqual(self.request("GET", "/assets/brand/genqr-symbol.png")[0], 200)
 
     def test_only_public_routes(self):
         self.assertEqual(self.request("GET", "/v1/projects")[0], 404)
