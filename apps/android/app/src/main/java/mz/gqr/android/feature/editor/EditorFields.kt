@@ -87,7 +87,7 @@ internal fun ContentFields(input: QrInput, editor: EditorViewModel) {
             }
         }
         QrType.CONTACT -> {
-            ExtraField(input, editor, "phone", "Telefone (opcional)")
+            PhoneFields(input, editor)
             ExtraField(input, editor, "email", "Email (opcional)")
             ExtraField(input, editor, "organization", "Organização (opcional)")
         }
@@ -103,8 +103,13 @@ internal fun ContentFields(input: QrInput, editor: EditorViewModel) {
 
 @Composable
 private fun ExtraField(input: QrInput, editor: EditorViewModel, key: String, label: String, single: Boolean = true) {
-    OutlinedTextField(input.field(key), { editor.updateField(key, it) }, Modifier.fillMaxWidth(),
-        label = { Text(label) }, singleLine = single)
+    val limit = when (key) { "message" -> 1024; "body" -> 2048; "subject" -> 256; else -> null }
+    val value = input.field(key)
+    val count = value.codePointCount(0, value.length)
+    OutlinedTextField(value, { editor.updateField(key, it) }, Modifier.fillMaxWidth(),
+        label = { Text(label) }, singleLine = single,
+        isError = limit != null && count > limit,
+        supportingText = if (limit != null) { { Text("$count / $limit caracteres") } } else null)
 }
 
 @Composable
@@ -210,7 +215,7 @@ internal fun StyleControls(style: QrStyle, onChange: (QrStyle) -> Unit) {
                     Row {
                         listOf(0, 1).forEach { value -> FilterChip(style.logoPadding == value, { onChange(style.copy(logoPadding = value)) }, label = { Text("$value") }) }
                     }
-                    Text("O motor aceita apenas módulos inteiros. Confirma a leitura.", style = MaterialTheme.typography.bodySmall)
+                    Text("Confirma a leitura do QR após ajustar o logótipo.", style = MaterialTheme.typography.bodySmall)
                 }
                 }
                 if (section == "Moldura") {

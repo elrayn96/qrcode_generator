@@ -151,7 +151,8 @@ class HttpQrGateway(
         }
 
         internal fun httpError(code: Int) = when (code) {
-            400, 422 -> "Verifica os dados introduzidos."
+            400 -> "Verifica os dados introduzidos."
+            422 -> "Não foi possível gerar com estes dados e opções. Experimenta reduzir o conteúdo, aumentar a resolução ou ajustar a personalização."
             401, 403 -> "Não foi possível autorizar o pedido."
             413 -> "Conteúdo demasiado grande."
             415 -> "Formato não suportado."

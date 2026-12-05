@@ -198,8 +198,9 @@ fun EditorScreen(editor: EditorViewModel, onBack: () -> Unit, preferredFormat: Q
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Conteúdo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 ContentFields(state.input, editor)
-                Text(validation ?: "Conteúdo válido", style = MaterialTheme.typography.bodySmall,
-                    color = if (validation != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                if (validation != null && (state.input.value.isNotBlank() || state.input.fields.any { (key, value) ->
+                        key in setOf("password", "phone", "email", "message", "body", "subject", "longitude") && value.isNotBlank()
+                    })) Text(validation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
         StyleControls(state.input.style, editor::updateStyle)
