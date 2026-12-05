@@ -74,10 +74,11 @@ class HttpQrGateway(
 
     override suspend fun render(input: QrInput, format: QrFormat, preview: Boolean): QrImage {
         val url = base ?: throw GatewayException("O serviço não está disponível.")
+        val json = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { input.payload(format, preview) }
         val request = Request.Builder()
             .url(url.newBuilder().addPathSegments(if (preview) "v1/qr/preview" else "v1/qr/generate").build())
             .header("Accept", format.mime)
-            .post(input.payload(format, preview).toRequestBody("application/json".toMediaType()))
+            .post(json.toRequestBody("application/json".toMediaType()))
             .build()
         return suspendCancellableCoroutine { continuation ->
             val call = client.newCall(request)
