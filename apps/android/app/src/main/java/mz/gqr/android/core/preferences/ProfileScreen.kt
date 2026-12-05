@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -100,7 +102,7 @@ fun ProfileScreen(prefs: AppPreferences, store: LocalPreferences) {
             }) { Text("Confirmar") } })
     }
     if (policy) AlertDialog(onDismissRequest = { policy = false }, title = { Text("Privacidade") },
-        text = { Text("O conteúdo do QR é enviado ao serviço remoto para gerar a imagem. A pesquisa de lugares utiliza o serviço de localização do dispositivo e o mapa carrega imagens do OpenStreetMap. A localização é solicitada apenas quando pedes. O histórico é opcional, local e não sincronizado; só guarda texto e links que escolhas guardar. Evita dados confidenciais. Podes eliminar o histórico em qualquer momento.") },
+        text = { Text("O conteúdo do QR, incluindo a senha Wi-Fi e logótipos escolhidos, é enviado ao serviço remoto para gerar a imagem. A pesquisa usa o serviço de localização do dispositivo e o mapa usa OpenFreeMap (dados OpenStreetMap). A localização é solicitada apenas quando pedes. O histórico é opcional, local e não sincronizado; só guarda texto, links e respectivo estilo que escolhas guardar. Evita dados confidenciais. Podes eliminar o histórico em qualquer momento.") },
         confirmButton = { TextButton({ policy = false }) { Text("Fechar") } })
     if (licenses) AlertDialog(onDismissRequest = { licenses = false }, title = { Text("Licenças") },
         text = { Column {
@@ -126,19 +128,23 @@ fun HistoryScreen(prefs: AppPreferences, store: LocalPreferences, onReuse: (Hist
     var detail by remember { mutableStateOf<HistoryEntry?>(null) }
     var deleteFiles by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Histórico", style = MaterialTheme.typography.headlineSmall)
-        if (!prefs.historyEnabled) Text("O histórico está desactivado. Podes activá-lo nas definições.")
-        else if (prefs.history.isEmpty()) Text("Ainda não guardaste nenhum código.")
-        if (error) Text("Não foi possível eliminar o registo.", color = MaterialTheme.colorScheme.error)
-        prefs.history.forEach { entry ->
+    LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Histórico", style = MaterialTheme.typography.headlineSmall)
+            if (!prefs.historyEnabled) Text("O histórico está desactivado. Podes activá-lo nas definições.")
+            else if (prefs.history.isEmpty()) Text("Ainda não guardaste nenhum código.")
+            if (error) Text("Não foi possível eliminar o registo.", color = MaterialTheme.colorScheme.error)
+        }
+        items(prefs.history, key = { it.id }) { entry ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val thumb = remember(entry.thumbnail) { runCatching {
-                            val bytes = android.util.Base64.decode(entry.thumbnail.orEmpty(), android.util.Base64.DEFAULT)
-                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        }.getOrNull() }
+                        val thumb by produceState<android.graphics.Bitmap?>(null, entry.thumbnail) {
+                            value = withContext(Dispatchers.Default) { runCatching {
+                                val bytes = android.util.Base64.decode(entry.thumbnail.orEmpty(), android.util.Base64.DEFAULT)
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            }.getOrNull() }
+                        }
                         thumb?.let { Image(it.asImageBitmap(), "QR guardado", Modifier.size(76.dp).background(Color.White)) }
                         Column(Modifier.weight(1f)) {
                             Text(entry.type.title, style = MaterialTheme.typography.titleMedium)

@@ -7,6 +7,8 @@ import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.*
 import mz.gqr.android.domain.model.QrFormat
 import mz.gqr.android.domain.model.QrInput
@@ -42,7 +44,7 @@ class LocalPreferences(private val store: DataStore<Preferences>) {
     val state = store.data.catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }.map {
         AppPreferences(it[theme] ?: "system", if (it[format] == "SVG") QrFormat.SVG else QrFormat.PNG,
             it[size]?.coerceIn(128, 2048) ?: 1024, it[auto] ?: true, it[enabled] ?: false, decode(it[history]))
-    }
+    }.flowOn(Dispatchers.Default)
     suspend fun theme(value: String) { store.edit { it[theme] = value } }
     suspend fun format(value: QrFormat) { store.edit { it[format] = value.name } }
     suspend fun size(value: Int) { store.edit { it[size] = value.coerceIn(128, 2048) } }

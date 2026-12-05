@@ -86,8 +86,11 @@ fun GqrNavigation(dark: Boolean, onToggleTheme: () -> Unit, onSystemTheme: () ->
             }
             composable(Destination.HISTORY.route) {
                 HistoryScreen(prefs, store, onReuse = { entry ->
+                    val start = android.os.SystemClock.elapsedRealtime()
                     editor.restore(entry.type, entry.content, entry.style, entry.id)
                     open(Destination.CREATE)
+                    if (mz.gqr.android.BuildConfig.DEBUG) android.util.Log.d("GqrPerf",
+                        "reuse_dispatch_ms=${android.os.SystemClock.elapsedRealtime() - start}")
                 })
             }
             composable(Destination.PROFILE.route) {
