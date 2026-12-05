@@ -53,12 +53,15 @@ internal fun ContentFields(input: QrInput, editor: EditorViewModel) {
         }
     } else OutlinedTextField(input.value, editor::update, Modifier.fillMaxWidth(),
         label = { Text(label) }, singleLine = input.type != QrType.TEXT,
+        isError = input.type == QrType.EMAIL && input.value.isNotBlank() && ContactValidation.email(input.value) == null,
+        keyboardOptions = KeyboardOptions(keyboardType = if (input.type == QrType.EMAIL) KeyboardType.Email else KeyboardType.Text),
         minLines = if (input.type == QrType.TEXT) 3 else 1)
     if (input.type == QrType.LINK) SmartLink.normalize(input.value)?.takeIf { it != input.value.trim() }?.let {
         Text("Endereço final: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
     }
     when (input.type) {
         QrType.WIFI -> {
+            CurrentWifi(editor)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("WPA", "WEP", "nopass").forEach { security ->
                     FilterChip(input.security == security, { editor.updateField("security", security) },
@@ -82,8 +85,6 @@ internal fun ContentFields(input: QrInput, editor: EditorViewModel) {
                 Checkbox(input.field("hidden") == "true", { editor.updateField("hidden", it.toString()) })
                 Text("Rede oculta")
             }
-            Text("O código Wi-Fi partilha o acesso à rede; os dados são enviados ao serviço para criar o código.",
-                style = MaterialTheme.typography.bodySmall)
         }
         QrType.CONTACT -> {
             ExtraField(input, editor, "phone", "Telefone (opcional)")
@@ -124,10 +125,12 @@ internal fun StyleControls(style: QrStyle, onChange: (QrStyle) -> Unit) {
                 HexField("Cor dos módulos", style.foreground) { onChange(style.copy(foreground = it)) }
                 HexField("Cor do fundo", style.background) { onChange(style.copy(background = it)) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(style.gradientEnd != null, { onChange(style.copy(gradientEnd = if (it) "#183A59" else null)) })
-                    Spacer(Modifier.width(8.dp)); Text("Gradiente linear")
+                    Switch(style.usesGradient(), { enabled ->
+                        onChange(style.copy(gradientEnabled = enabled, gradientEnd = style.gradientEnd ?: "#183A59"))
+                    })
+                    Spacer(Modifier.width(8.dp)); Text("Gradiente")
                 }
-                style.gradientEnd?.let { end ->
+                style.gradientEnd?.takeIf { style.usesGradient() }?.let { end ->
                     HexField("Cor final", end) { onChange(style.copy(gradientEnd = it)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(style.gradientType == "linear", { onChange(style.copy(gradientType = "linear")) }, label = { Text("Linear") })
@@ -137,11 +140,32 @@ internal fun StyleControls(style: QrStyle, onChange: (QrStyle) -> Unit) {
                         Text("Direcção: ${style.gradientAngle}°")
                         Slider(style.gradientAngle.toFloat(), { onChange(style.copy(gradientAngle = it.toInt())) }, valueRange = 0f..360f)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Switch(style.gradientMiddle != null, { onChange(style.copy(gradientMiddle = if (it) "#6D28D9" else null)) })
-                        Text("Terceira cor")
+                    val middle = listOfNotNull(style.gradientMiddle) + style.extraGradientColors
+                    Text("Sequência · ${middle.size + 2}/8 cores")
+                    middle.forEachIndexed { index, color ->
+                        key(index) {
+                            HexField("Cor ${index + 2}", color) { value ->
+                                onChange(style.copy(gradientMiddle = null, extraGradientColors = middle.toMutableList().also { it[index] = value }))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(onClick = {
+                                    onChange(style.copy(gradientMiddle = null, extraGradientColors = middle.toMutableList().also {
+                                        val selected = it.removeAt(index); it.add(index - 1, selected)
+                                    }))
+                                }, enabled = index > 0) { Text("Subir") }
+                                TextButton(onClick = {
+                                    onChange(style.copy(gradientMiddle = null, extraGradientColors = middle.toMutableList().also {
+                                        val selected = it.removeAt(index); it.add(index + 1, selected)
+                                    }))
+                                }, enabled = index < middle.lastIndex) { Text("Descer") }
+                                TextButton(onClick = {
+                                    onChange(style.copy(gradientMiddle = null, extraGradientColors = middle.filterIndexed { i, _ -> i != index }))
+                                }) { Text("Remover") }
+                            }
+                        }
                     }
-                    style.gradientMiddle?.let { middle -> HexField("Cor intermédia", middle) { onChange(style.copy(gradientMiddle = it)) } }
+                    OutlinedButton(onClick = { onChange(style.copy(gradientMiddle = null, extraGradientColors = middle + "#6D28D9")) },
+                        enabled = middle.size < 6) { Text("Adicionar cor") }
                 }
                 }
                 if (section == "Formas") {
@@ -178,20 +202,15 @@ internal fun StyleControls(style: QrStyle, onChange: (QrStyle) -> Unit) {
                 }
                 }
                 if (section == "Logótipo") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(style.logoBase64 != null, { checked ->
-                        val logo = if (checked) context.resources.openRawResource(R.drawable.genqr_brand_symbol).use {
-                            android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)
-                        } else null
-                        onChange(style.copy(logoBase64 = logo, correction = if (checked) "H" else style.correction))
-                    })
-                    Spacer(Modifier.width(8.dp)); Text("Logótipo Gen QR")
-                }
+                LogoControls(style, onChange)
                 if (style.logoBase64 != null) {
                     Text("Escala: ${(style.logoScale * 100).toInt()}% · confirma a leitura")
                     Slider(style.logoScale.toFloat(), { onChange(style.copy(logoScale = it.toDouble().coerceIn(0.05,0.2))) }, valueRange = 0.05f..0.2f)
-                    Text("Margem do logótipo: ${style.logoPadding}")
-                    Slider(style.logoPadding.toFloat().coerceAtMost(1f), { onChange(style.copy(logoPadding = it.toInt())) }, valueRange = 0f..1f)
+                    Text("Margem do logótipo: ${style.logoPadding} módulos (inteiros)")
+                    Row {
+                        listOf(0, 1).forEach { value -> FilterChip(style.logoPadding == value, { onChange(style.copy(logoPadding = value)) }, label = { Text("$value") }) }
+                    }
+                    Text("O motor aceita apenas módulos inteiros. Confirma a leitura.", style = MaterialTheme.typography.bodySmall)
                 }
                 }
                 if (section == "Moldura") {
