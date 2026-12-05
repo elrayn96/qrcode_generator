@@ -30,7 +30,7 @@ O código anterior usava WebView com recursos Leaflet locais e tiles OSM. Inspec
 | MapLibre + OpenFreeMap | Sem chave/billing no serviço público | Biblioteca nativa BSD-2-Clause, estilo vectorial, atribuição OSM/OpenMapTiles, dependência externa sem SLA contratado |
 | Google Maps Android | Chave e billing activado | Serviço gerido, quotas e possíveis custos; não seleccionado |
 
-Fontes: https://developers.google.com/maps/documentation/android-sdk/usage-and-billing ; https://maplibre.org/maplibre-native/docs/book/android/ ; https://openfreemap.org/ ; https://operations.osmfoundation.org/policies/tiles/
+Fontes: <https://developers.google.com/maps/documentation/android-sdk/usage-and-billing>; <https://maplibre.org/maplibre-native/docs/book/android/>; <https://openfreemap.org/>; <https://operations.osmfoundation.org/policies/tiles/>
 
 Se for escolhida futuramente a opção Google: criar projecto Cloud, activar Maps SDK for Android e billing, gerar chave restrita ao SDK e à aplicação mz.gqr.android com SHA-1 obtido por :app:signingReport. Configurar localmente fora do Git; nenhuma chave é necessária nesta implementação.
 

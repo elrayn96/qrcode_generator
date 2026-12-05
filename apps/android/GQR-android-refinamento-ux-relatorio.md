@@ -40,13 +40,13 @@ Leaflet 1.6.0 disponível no ambiente, BSD-2-Clause, copiado com CSS e
 imagens locais, licença em assets/licenses/leaflet.txt. A versão estável
 mais recente deve ser avaliada antes da publicação (a distribuição
 1.9.4 não estava disponível localmente; não se introduziu dependência
-de CDN em produção). Consultar https://leafletjs.com/reference.
+de CDN em produção). Consultar <https://leafletjs.com/reference>.
 
-Tiles públicos https://tile.openstreetmap.org, atribuição visível,
+Tiles públicos <https://tile.openstreetmap.org>, atribuição visível,
 User-Agent GenQR identificável, cache normal WebView, sem prefetch.
 Uso de desenvolvimento e baixo volume, não garantia de disponibilidade
 nem de capacidade ilimitada. Política oficial:
-https://operations.osmfoundation.org/policies/tiles/.
+<https://operations.osmfoundation.org/policies/tiles/>.
 Antes de distribuição pública em escala, escolher fornecedor apropriado
 e adaptar endpoint, origem, CSP, atribuição, cache e política de privacidade.
 A geocodificação usa o fornecedor Android, não Nominatim público;
@@ -59,7 +59,7 @@ aproximada com timeout de 15 segundos. Se não houver fix, mantém mapa/manual.
 
 ACTION_PICK com Phone.CONTENT_TYPE, Activity Result API e consulta
 apenas do número concedido pelo selector do sistema, sem READ_CONTACTS.
-Documentação: https://developer.android.com/guide/components/intents-common.
+Documentação: <https://developer.android.com/guide/components/intents-common>.
 Selector com pesquisa, bandeira, ISO e indicativo de 245 territórios
 da metadata libphonenumber (SHA ba705e86785e3c3438d80a0a7d3d9b4fbefa5329;
 fonte resources/PhoneNumberMetadata.xml; Apache 2.0, licença copiada).

@@ -112,11 +112,11 @@ Sem sincronização nem acesso universal a ficheiros.
 
 ## Referências técnicas
 
-- https://developer.android.com/training/data-storage/shared/media
-- https://developer.android.com/develop/ui/views/layout/webapps/load-local-content
-- https://developer.android.com/guide/components/intents-common
-- https://leafletjs.com/reference
-- https://operations.osmfoundation.org/policies/tiles/
+- <https://developer.android.com/training/data-storage/shared/media>
+- <https://developer.android.com/develop/ui/views/layout/webapps/load-local-content>
+- <https://developer.android.com/guide/components/intents-common>
+- <https://leafletjs.com/reference>
+- <https://operations.osmfoundation.org/policies/tiles/>
 
 Mantidas as dependências e versões Gradle. A versão Leaflet 1.6.0
 bundled da entrega anterior permanece; política OSM e actualização

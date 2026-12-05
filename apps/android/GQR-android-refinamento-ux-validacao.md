@@ -19,7 +19,7 @@ Base feat/android: e6cc99e1a7c9c06f1fc165f1d17043d80c21616b.
 | Samsung Galaxy A06 | Não ligado ao executor |
 
 Mensagem exacta do Wrapper: tentou descarregar
-https://services.gradle.org/distributions/gradle-9.3.1-bin.zip,
+<https://services.gradle.org/distributions/gradle-9.3.1-bin.zip>,
 falhou java.net.SocketException: Network is unreachable.
 Nenhum teste Kotlin/Android passou neste executor porque não chegou
 a executar. Não existe certificação de compilação, UX física ou geração

@@ -99,7 +99,7 @@ adb devices -l
 adb reverse tcp:8080 tcp:8080
 ```
 
-O Debug usa http://127.0.0.1:8080 por defeito; aqui o endereço só funciona
+O Debug usa `http://127.0.0.1:8080` por defeito; aqui o endereço só funciona
 devido ao túnel ADB. Para testar numa LAN de confiança, obter o IP privado do
 PC (ipconfig), definir API_HOST para esse IP antes de iniciar o Gateway,
 permitir apenas essa ligação na firewall de rede privada. Adicionar o IP
@@ -135,7 +135,7 @@ adb shell am start -n mz.gqr.android/.MainActivity
 1. Navegar nos cinco destinos, em ambos os temas; confirmar círculos, escala,
    anel Criar, larguras estáveis e legibilidade. Verificar também com escalas
    de animação do Android a zero e texto ampliado.
-2. Em Criar escolher Link, preencher https://example.com; esperar preview.
+2. Em Criar escolher Link, preencher `https://example.com`; esperar preview.
    Alterar rapidamente o valor; conferir que o QR antigo desaparece.
 3. Introduzir link inválido, confirmar erro e ausência de preview; experimentar
    Texto com acentos e quebras de linha.
