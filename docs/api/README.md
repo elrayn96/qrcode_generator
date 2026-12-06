@@ -1,5 +1,7 @@
 # API REST v1
 
+O [portal independente para programadores](../../apps/developers/README.md) apresenta a introdução, guia rápido, referência e exemplos de integração. Os contratos OpenAPI permanecem a fonte normativa; não foi definido domínio de produção.
+
 Contratos OpenAPI v1 e Gateway implementado, em validação final. JSON para pedidos, PNG/SVG binário para respostas. Erros `application/problem+json` com `type`, `title`, `status`, `code` e `requestId`; localização no cliente é futura. Cabeçalho `X-API-Key` para aplicações, `Authorization: Bearer` para administração. Nunca usar chaves API como credencial administrativa.
 
 | Método | Caminho | Acesso |
