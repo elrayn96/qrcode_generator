@@ -34,6 +34,7 @@
 | 4.11 | Endpoint interno | Implementado |
 | 4.12 | Validação integral | Baseline Windows: 1.026 testes aprovados; CI Python posterior aprovado |
 | 5 | API Gateway | Implementado e funcionalmente validado em 30/11/2026; cobertura 90,2% e confirmação visual |
+| 6 | Website | Implementação inicial em `apps/web`; validação real e critérios UX pendentes |
 
 ## Referência de validação
 

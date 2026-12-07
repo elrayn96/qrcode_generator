@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-MZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>Gen QR · Programadores</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <header><a class="brand" href="#inicio"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="3" y="3" width="10" height="10"/><rect x="19" y="3" width="10" height="10"/><rect x="3" y="19" width="10" height="10"/><path d="M19 19h5v5h5v5H19z"/></svg>Gen QR <span>Programadores</span></a><a href="https://github.com/elrayn96/qrcode_generator">GitHub</a></header>
+  <div class="layout">
+    <nav aria-label="Documentação"><a href="#inicio">Introdução</a><a href="#inicio-rapido">Início rápido</a><a href="#referencia">Referência REST</a><a href="#integracao">Integrações</a><a href="#acesso">Autenticação e limites</a><a href="#erros">Erros</a><a href="#seguranca">Segurança</a></nav>
+    <main id="inicio">
+      <p class="eyebrow">DOCUMENTAÇÃO · API REST V1</p>
+      <h1>Integre códigos QR nas suas aplicações.</h1>
+      <p class="lead">Uma API para gerar códigos estáticos em PNG e SVG, com personalização e pré-visualização. O Gateway valida os pedidos e comunica com o motor privado.</p>
+      <a class="primary" href="#inicio-rapido">Começar a integrar</a>
+      <section id="inicio-rapido"><h2>Início rápido</h2><p>Inicie o Gateway local conforme o README do projecto. Os exemplos usam apenas dados fictícios e acesso anónimo permitido.</p><pre><code>curl.exe -X POST http://127.0.0.1:8080/v1/qr/generate -H "Content-Type: application/json" -d '{"type":"url","data":{"url":"https://example.com"},"output":{"format":"png","size":512}}' --output gqr.png</code></pre><p>Resposta HTTP 200: corpo binário <code>image/png</code> ou <code>image/svg+xml</code>, não JSON. Guarde o corpo num ficheiro com a extensão adequada.</p></section>
+      <section id="referencia"><h2>Referência REST</h2><div class="table-wrap"><table><thead><tr><th>Método e caminho</th><th>Utilização</th></tr></thead><tbody>
+        <tr><td>GET /healthz</td><td>Estado do Gateway</td></tr><tr><td>GET /v1/templates</td><td>Catálogo público de estilos</td></tr><tr><td>POST /v1/qr/generate</td><td>Imagem 128–2048 px</td></tr><tr><td>POST /v1/qr/preview</td><td>Prévia 128–512 px</td></tr>
+        <tr><td>GET, POST /v1/projects</td><td>Listar e criar projectos</td></tr><tr><td>GET, PATCH, DELETE /v1/projects/{id}</td><td>Consultar, alterar e remover projecto</td></tr><tr><td>GET, POST /v1/projects/{id}/applications</td><td>Listar e criar aplicações</td></tr><tr><td>GET, PATCH, DELETE /v1/applications/{id}</td><td>Gerir aplicação</td></tr><tr><td>GET, POST /v1/applications/{id}/keys</td><td>Listar e criar chaves</td></tr><tr><td>DELETE /v1/keys/{id}</td><td>Revogar chave</td></tr><tr><td>GET /v1/applications/{id}/usage</td><td>Consultar utilização</td></tr>
+      </tbody></table></div><p>Tipos suportados: <code>url, text, wifi, vcard, email, sms, phone, geo</code>. Os contratos OpenAPI e schemas versionados são a referência normativa para os corpos e respostas.</p><a href="https://github.com/elrayn96/qrcode_generator/tree/main/packages/api-contracts">Consultar contratos OpenAPI</a></section>
+      <section id="integracao"><h2>Integrações</h2><h3>Python (biblioteca padrão)</h3><pre><code>import json
+from urllib.request import Request, urlopen
+
+body = {"type": "text", "data": {"text": "Olá GQR"}}
+req = Request("http://127.0.0.1:8080/v1/qr/generate",
+              data=json.dumps(body).encode(),
+              headers={"Content-Type": "application/json"})
+with urlopen(req, timeout=20) as response:
+    with open("gqr.png", "wb") as output:
+        output.write(response.read())</code></pre><h3>JavaScript (mesma origem)</h3><pre><code>const response = await fetch('/v1/qr/generate', {
+  method: 'POST',
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({type: 'text', data: {text: 'Olá GQR'}})
+});
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const image = await response.blob();</code></pre><p>Em navegador, configure encaminhamento de mesma origem; não suponha CORS aberto.</p></section>
+      <section id="acesso"><h2>Autenticação e limites</h2><p>A geração, preview e catálogo permitem acesso anónimo limitado ou <code>X-API-Key</code>. As chaves públicas <code>qr_pk_</code> e secretas <code>qr_sk_</code> são diferentes de um Firebase ID Token. A administração exige <code>Authorization: Bearer &lt;Firebase ID Token&gt;</code> e propriedade do recurso.</p><p>O Gateway usa um balde por IP com capacidade 60 e reposição de um token por segundo. Quota diária predefinida por aplicação: 100, configurável no servidor. Dois workers, fila de oito e timeout de 15 segundos por defeito. Não existem planos comerciais definidos.</p><p>O portal é documental: a interface gráfica de emissão de chaves e gestão de aplicações fica para uma etapa futura. Não existe domínio de produção definido.</p></section>
+      <section id="erros"><h2>Erros e recuperação</h2><p><code>application/problem+json</code> contém type, title, status, code e requestId. Consulte <code>X-Request-ID</code> para diagnosticar, sem registar o conteúdo do QR. 400/422: corrigir dados; 401/403: verificar autorização; 404: recurso indisponível; 409: conflito; 413: limite de tamanho; 415: formato; 429: respeitar Retry-After; 503/504: indisponibilidade/timeout.</p></section>
+      <section id="seguranca"><h2>Segurança</h2><p>Não exponha chaves secretas no browser nem credenciais administrativas em código. Utilize HTTPS em produção, mantenha o motor privado, não registe conteúdo pessoal e valide a leitura do QR antes de publicar. Não interprete SVG como HTML activo.</p><a href="https://github.com/elrayn96/qrcode_generator/tree/main/docs">Documentação técnica do repositório</a></section>
+    </main>
+  </div>
+  <footer>Gen QR · Portal independente · Sem domínio de produção definido</footer>
+</body>
+</html>

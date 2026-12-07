@@ -160,6 +160,7 @@ A branch `main` representa a linha estável. Criar branches temporárias por act
 | `feat/contratos-api` | OpenAPI público e interno |
 | `feat/motor-geracao-qr` | Motor Python |
 | `feat/api-gateway` | Gateway Go |
+| `feat/website` | Website público GQR (fase 6) |
 
 Exemplo: `feat: implementar geração de códigos QR estáticos`. Versionamento semântico na série 0.x durante o desenvolvimento inicial.
 
